@@ -1,5 +1,5 @@
-// import Endpoint from "@/app/(main)/(web)/web-analytics/common/endpoint";
-// import { useApiCall } from "@/app/(main)/(web)/web-analytics/queries/api_base";
+// import Endpoint from "@/app/(main)/webfraud/common/endpoint";
+// import { useApiCall } from "@/app/(main)/webfraud/queries/api_base";
 // import { Button } from "@/components/ui/button";
 // import { Input } from "@/components/ui/input";
 // import { Label } from "@/components/ui/label";
@@ -157,8 +157,8 @@
 
 
 
-import Endpoint from "@/app/(main)/(tickr)/common/endpoint";
-import { useApiCall } from "@/app/(main)/(tickr)/queries/api_base";
+import Endpoint from "@/app/(main)/webfraud/common/endpoint";
+import { useApiCall } from "@/app/(main)/webfraud/queries/api_base";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -197,36 +197,35 @@ const ThresholdModal = ({
   const [operatorMap, setOperatorMap] = useState<Record<string, string>>({});
   const [valueMap, setValueMap] = useState<Record<string, string>>({});
 
-  // const { result: thresholdApi } = useApiCall({
-  //   url: process.env.NEXT_PUBLIC_REPORTING_TOOL_API + Endpoint.WebBrand.REPORT_THRESHOLD_API,
-  //   method: "POST",
-  //   manual: true,
-  //   onSuccess: (data) => {
-  //     if (data && Array.isArray(data.operators) && data.operators.length > 0) {
-  //       setOperatorList(data.operators);
-  //     }
-  //     console.log("operator list", data.operators);
-  //   },
-  //   onError: (error) => {
-  //     console.error("Error fetching threshold operators:", error);
-  //   },
-  // });
+  const { result: thresholdApi } = useApiCall({
+    url: process.env.NEXT_PUBLIC_USER_MANAGEMENT + Endpoint.REPORT_THRESHOLD_API,
+    method: "POST",
+    manual: true,
+    onSuccess: (data) => {
+      if (Array.isArray(data) && data.length > 0) {
+        setOperatorList(data);
+      }
+    },
+    onError: (error) => {
+      console.error("Error fetching threshold operators:", error);
+    },
+  });
 
-  // useEffect(() => {
-  //   thresholdApi.mutate();
+  useEffect(() => {
+    thresholdApi.mutate();
 
-  //   if (selectedItem && metricsthresholds) {
-  //     const matched = metricsthresholds.find((t) => t.field === selectedItem.id);
-  //     setOperatorMap((prev) => ({
-  //       ...prev,
-  //       [selectedItem.id]: matched?.operator || "",
-  //     }));
-  //     setValueMap((prev) => ({
-  //       ...prev,
-  //       [selectedItem.id]: matched?.value || "",
-  //     }));
-  //   }
-  // }, [selectedItem, metricsthresholds]);
+    if (selectedItem && metricsthresholds) {
+      const matched = metricsthresholds.find((t) => t.field === selectedItem.id);
+      setOperatorMap((prev) => ({
+        ...prev,
+        [selectedItem.id]: matched?.operator || "",
+      }));
+      setValueMap((prev) => ({
+        ...prev,
+        [selectedItem.id]: matched?.value || "",
+      }));
+    }
+  }, [selectedItem, metricsthresholds]);
 
   if (!isOpen || !selectedItem) return null;
 

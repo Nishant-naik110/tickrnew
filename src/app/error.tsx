@@ -20,9 +20,9 @@ export default function Error({
         // Store current path before redirect
         const currentPath = window.location.pathname;
         if (currentPath !== '/') {
-          localStorage.setItem('redirectPath', currentPath);
+          sessionStorage.setItem('redirectPath', currentPath);
         }
-        localStorage.clear();
+        sessionStorage.clear();
         window.location.href = '/';
         break;
       default:

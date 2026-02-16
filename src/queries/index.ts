@@ -5,8 +5,6 @@ export * from "./get-software-token";
 export * from "./verify-otp";
 export * from "./verify-software-token";
 export * from "./set-mfa-preference";
-export { useSetMFAPreferenceUpdate } from "./set-mfa-preference-update";
-export type { SetMFAPreferenceUpdateBodyType } from "./set-mfa-preference-update";
 export * from "./mfa-verify";
 export * from "./sign-out";
 export * from "./forgot-password";

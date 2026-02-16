@@ -27,17 +27,13 @@ const EllipsisTooltip: React.FC<EllipsisTooltipProps> = ({ content, className })
   }, [content]);
 
   return (
-<span
-  ref={spanRef}
-  className={`inline-block overflow-hidden text-ellipsis whitespace-nowrap ${className || ""}`}
-  style={{
-    // height: "100%",
-    // lineHeight: "inherit",  // Inherit from parent cell
-  }}
-  title={showTooltip ? String(content) : undefined}
->
-  {content}
-</span>
+    <span
+      ref={spanRef}
+      className={`block overflow-hidden text-ellipsis whitespace-nowrap ${className || ""}`}
+      title={showTooltip ? String(content) : undefined}
+    >
+      {content}
+    </span>
   );
 };
 

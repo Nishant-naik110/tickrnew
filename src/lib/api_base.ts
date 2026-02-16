@@ -1,4 +1,4 @@
-import { APICall } from '../app/(main)/(web)/web-analytics/services/api_services';
+import { APICall } from '../app/(main)/webfraud/services/api_services';
 import { useMutation } from 'react-query';
 
 type ErrorResponse = {
@@ -25,7 +25,7 @@ export function Api_base({
         method,
         params,
         headers: {
-            Authorization: localStorage.getItem('IdToken') || ""
+            Authorization: sessionStorage.getItem('IdToken') || ""
         },
     }), { onError, onSuccess });
 }

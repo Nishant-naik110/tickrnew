@@ -14,11 +14,16 @@ interface RadioGroupDemoProps {
 }
 
 export function RadioButtons({ options, defaultValue, onValueChange }: RadioGroupDemoProps) {
+  // Ensure options is not empty and has valid values
+  if (!options || options.length === 0) {
+    return null; // Or return a placeholder/error message
+  }
+
   return (
     <div>
       {/* <h3 className="mb-4 text-lg font-medium">{title}</h3> */}
       <RadioGroup 
-        defaultValue={defaultValue || options[0]?.value} 
+        defaultValue={defaultValue || (options[0]?.value || '')} 
         className="flex space-x-4"
         onValueChange={onValueChange}
       >

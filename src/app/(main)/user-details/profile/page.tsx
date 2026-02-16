@@ -53,7 +53,7 @@
 //     <div>      <div className="flex flex-wrap">
 //     <div className="flex w-full md:w-1/2 p-2">
 //       <div className="flex-grow flex flex-col">
-//         <Heading text={profileData.heading} className="text-subHeader ml-2" />
+//         <Heading text={profileData.heading} className="text-sub-header ml-2" />
 //         <ProfileCard
 //           imageUrl={profileData.imageUrl}
 //           profileInfo={profileData.profileInfo}
@@ -64,14 +64,14 @@
 
 //     <div className="flex w-full md:w-1/2 p-2">
 //       <div className="flex-grow flex flex-col">
-//         <Heading text={userInfo.heading} className="text-subHeader ml-2" />
+//         <Heading text={userInfo.heading} className="text-sub-header ml-2" />
 //         <InfoCard data={userInfo.data} button={userInfo.button} />
 //       </div>
 //     </div>
 
 //     <div className="w-full md:w-1/2 p-2">
 //       <div className="flex-grow flex flex-col">
-//         <Heading text={userInfo2.heading} className="text-subHeader ml-2" />
+//         <Heading text={userInfo2.heading} className="text-sub-header ml-2" />
 //         <InfoCard data={userInfo2.data} button={userInfo2.button} />
 //       </div>
 //     </div>

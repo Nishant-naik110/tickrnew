@@ -492,7 +492,7 @@ const ResizableTable: React.FC<
       </div>
 
       {isPaginated && (
-        <div className="mt-1 flex items-center justify-between bg-gray-200 p-2 rounded-lg">
+        <div className="mt-1 flex items-center justify-between">
           <div className="flex items-center">
             <Select
               value={String(itemsPerPage)}

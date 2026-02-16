@@ -12,63 +12,18 @@ export type VerifySoftwareTokenBodyType = {
   user_code: string;
 };
 
-/**
- * Hook to verify software token
- * 
- * Usage with ToastContent (similar to SignOut component):
- * 
- * const [toastData, setToastData] = React.useState<any>(null);
- * 
- * const { mutate } = useVerifySoftwareToken(
- *   // onError callback
- *   (error) => {
- *     setToastData({
- *       type: "error",
- *       title: "Verification Failed",
- *       description: error.message || "Failed to verify token",
- *       variant: "default"
- *     });
- *   },
- *   // onSuccess callback
- *   (data) => {
- *     if (data?.message === "Access token is valid." && data?.status_code === 200) {
- *       setToastData({
- *         type: "success",
- *         title: "Success",
- *         description: "Access token is valid.",
- *         variant: "default"
- *       });
- *     }
- *   }
- * );
- * 
- * // In your JSX:
- * {toastData && (
- *   <ToastContent
- *     type={toastData.type}
- *     title={toastData.title}
- *     description={toastData.description}
- *     variant={toastData.variant}
- *   />
- * )}
- */
 export function useVerifySoftwareToken(onSuccess: (data: unknown) => void) {
-  const authDomain = process.env.NEXT_PUBLIC_AUTH_DOMAIN || "https://auth.mfilterit.com/";
-  const url = authDomain + Endpoint.VERIFY_SOFTWARE_TOKEN;
-  
+  const url =
+    process.env.NEXT_PUBLIC_AUTH_DOMAIN + Endpoint.VERIFY_SOFTWARE_TOKEN;
   return useMutation(
     APICall({
       url,
       method: "POST",
       headers: {
-        Authorization: typeof window !== "undefined" ? localStorage.getItem("IDToken") || "" : "",
+        Authorization:
+          "92a2119fb3329486dd39b97464d4fe5a4f8ba763fa884b8ba2d689b0b67c4175d9eff7232acd828ad24db7e5ddf7cae32ebf6eadab9e4d6c7cdeb1bbbc82c273",
       },
     }),
-    { 
-      onSuccess: (data: any) => {
-        // Call the original onSuccess callback
-        onSuccess(data);
-      },
-    },
+    { onSuccess },
   );
 }

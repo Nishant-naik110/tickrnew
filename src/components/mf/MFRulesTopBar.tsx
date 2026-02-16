@@ -25,7 +25,7 @@ type MFRulesTopBarType = {
 
 const enable: string[] = [
   "app/dashboard/install",
-  "/Dashboard/overall-summary",
+  "webfraud/Dashboard/overall-summary",
   
 ];
 

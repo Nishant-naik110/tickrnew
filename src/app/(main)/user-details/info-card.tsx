@@ -26,14 +26,14 @@
 //                 {/* First key-value pair */}
 //                 <div className="flex flex-col">
 //                   <span className="text-gray-500 text-sm">{entries[index][0]}</span>
-//                   <span className="text-gray-900 text-sm text-subHeader font-bold break-words">{entries[index][1]}</span>
+//                   <span className="text-gray-900 text-sm text-sub-header font-bold break-words">{entries[index][1]}</span>
 //                 </div>
 
 //                 {/* Second key-value pair */}
 //                 {entries[index + 1] && (
 //                   <div className="flex flex-col">
 //                     <span className="text-gray-500 text-sm">{entries[index + 1][0]}</span>
-//                     <span className="text-gray-900 text-subHeader font-bold break-words">{entries[index + 1][1]}</span>
+//                     <span className="text-gray-900 text-sub-header font-bold break-words">{entries[index + 1][1]}</span>
 //                   </div>
 //                 )}
 //               </React.Fragment>
@@ -83,7 +83,7 @@ const InfoCard: React.FC<InfoCardProps> = ({ data, button }) => {
               <React.Fragment key={index}>
                 {/* First key-value pair */}
                 <div className="flex flex-col">
-                  <span className="text-subHeader">{entries[index][0]}</span>
+                  <span className="text-sub-header">{entries[index][0]}</span>
                   <span className="break-words text-body">
                     {entries[index][1]}
                   </span>
@@ -92,7 +92,7 @@ const InfoCard: React.FC<InfoCardProps> = ({ data, button }) => {
                 {/* Second key-value pair */}
                 {entries[index + 1] && (
                   <div className="flex flex-col">
-                    <span className="text-subHeader">
+                    <span className="text-sub-header">
                       {entries[index + 1][0]}
                     </span>
                     <span className="break-words text-body">

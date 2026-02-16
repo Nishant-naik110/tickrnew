@@ -24,7 +24,7 @@ function Calendar({
           "flex flex-col p-0 sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
         month: "space-y-4 p-0",
         caption: "flex justify-center pt-1 relative items-center",
-        caption_label: "text-smallFont font-medium",
+        caption_label: "text-small-font font-medium",
         nav: "space-x-1 flex items-center",
         nav_button: cn(
           buttonVariants({ variant: "outline" }),
@@ -35,12 +35,12 @@ function Calendar({
         table: "w-full border-collapse space-y-1",
         head_row: "flex",
         head_cell:
-          "text-muted-foreground rounded-md w-7 text-smallFont font-normal",
+          "text-muted-foreground rounded-md w-7 text-small-font font-normal",
         row: "flex w-full mt-1",
-        cell: "h-7 w-7 text-center text-smallFont p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+        cell: "h-7 w-7 text-center text-small-font p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
         day: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-7 w-7 p-0 text-smallFont font-normal aria-selected:opacity-100 hover:bg-primary",
+          "h-7 w-7 p-0 text-small-font font-normal aria-selected:opacity-100",
         ),
         day_range_end: "day-range-end",
         day_selected:

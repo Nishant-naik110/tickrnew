@@ -76,7 +76,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
             </span>
             <Button
               variant="secondary"
-              className="w-full rounded-full text-white hover:bg-primary hover:text-white"
+              className="w-full rounded-full text-white hover:bg-primary"
             >
               {buttonText}
             </Button>

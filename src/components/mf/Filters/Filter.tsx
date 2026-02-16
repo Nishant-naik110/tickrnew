@@ -12,15 +12,23 @@ import { FilterPill, FilterState } from "./FilterPill";
 import { session } from "@/lib/utils";
 import { onSubmit } from "./types";
 
+interface ExtendedFilterState extends FilterState {
+  loading?: boolean;
+}
+
 interface FilterProps {
   report?: boolean;
   component?: ReactNode;
-  filter: { [key in string]: FilterState };
+  filter: { [key in string]: ExtendedFilterState };
   onChange: (d: State) => void;
   isSearchable?: boolean;
   onSearch?: (id: string, query: string) => void;
   itemsPerPage?: number;
+  grouped?: boolean;
+  publisherGroups?: { [key: string]: string[] };
 }
+
+type FilterPayload = { [key: string]: ExtendedFilterState };
 
 export function Filter({
   report = false,
@@ -30,48 +38,47 @@ export function Filter({
   isSearchable = false,
   onSearch,
   itemsPerPage = 5,
+  grouped = false,
+  publisherGroups,
 }: FilterProps) {
-  const handleSubmit = useCallback((id: string, data: FilterState) => {
-    const newState = {
-      ...filter,
-      [id]: {
-        ...data,
-        filters: data.filters.map(f => ({
-          ...f,
-          checked: f.checked ?? true
-        }))
-      }
-    };
-    
-   // console.log("Submitting filter change:", newState);
-    onChange(newState);
-    //console.log("📢 onChange triggered with:", newState);
-  }, [filter, onChange]);
+  const [state, setState] = useState<FilterPayload>(filter);
+  console.log("state", state);
 
   useEffect(() => {
-    //console.log("Filter received:", filter);
+    setState(filter);
   }, [filter]);
+
+  const handleSubmit = (id: string, data: FilterState & { groupedFilters?: { [key: string]: string[] } }) => {
+    console.log("data", data);
+    if (grouped && data.groupedFilters) {
+      // Use data.groupedFilters for grouped data
+      const newState = { ...state, [id]: { ...data, filters: data.filters, groupedFilters: data.groupedFilters } };
+      setState(newState);
+      onChange(newState);
+    } else {
+      // Not grouped: send as is
+      const newState = { ...state, [id]: data };
+      setState(newState);
+      onChange(newState);
+    }
+  };
 
   const loadingRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="flex flex-wrap gap-2">
-      {Object.entries(filter ?? {}).map(([k, v]) => {
-        const filterState: FilterState & { loading?: boolean } = v;
-
+      {Object.entries(state).map(([id, filterState]) => {
         return (
           <FilterPill
-            key={k}
-            id={k}
-            title={k}
-            filters={filterState.filters || []}
+            key={id}
+            id={id}
+            title={id}
+            filters={filterState.filters}
             onSubmit={handleSubmit}
-            onSearch={onSearch}
-            loading={filterState.loading ?? false}
-            isSelectAll={filterState.is_select_all}
-            totalItems={filterState.filters?.length || 0}
-            itemsPerPage={itemsPerPage}
-            isSearchable={true}
+            loading={filterState.loading || false}
+            grouped={grouped}
+            publisherGroups={publisherGroups || {}}
+            isSearchable={isSearchable}
           />
         );
       })}

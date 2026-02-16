@@ -8,7 +8,6 @@ import {
   ChevronDown,
   XIcon,
   WandSparkles,
-  X,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -35,7 +34,7 @@ import {
  * Uses class-variance-authority (cva) to define different styles based on "variant" prop.
  */
 const multiSelectVariants = cva(
-  "m-1 transition ease-in-out delay-150 hover:-translate-y-1  duration-300",
+  "m-1 transition ease-in-out delay-150 hover:-translate-y-1 hover:scale-110 duration-300",
   {
     variants: {
       variant: {
@@ -45,7 +44,7 @@ const multiSelectVariants = cva(
           "border-foreground/10 bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive:
           "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        outline: "border-foreground/10 bg-transparent hover:bg-transparent",
+        inverted: "inverted",
       },
     },
     defaultVariants: {
@@ -118,13 +117,6 @@ interface MultiSelectProps
    * Optional, can be used to add custom styles.
    */
   className?: string;
-  value?: string[];
-  
-  /**
-   * Custom content to render at the top of the popover (e.g., checkbox for select all/deselect all).
-   * Optional, can be used to add custom header content inside the popover.
-   */
-  headerContent?: React.ReactNode;
 }
 
 export const MultiSelect = React.forwardRef<
@@ -142,22 +134,12 @@ export const MultiSelect = React.forwardRef<
       maxCount = 3,
       modalPopover = false,
       className,
-      value,
-      headerContent,
       ...props
     },
     ref,
   ) => {
-    const [selectedValues, setSelectedValues] = React.useState<string[]>(value !== undefined ? value : defaultValue);
-//console.log(options,"options");
-
-    // Update selectedValues when value prop changes
-    React.useEffect(() => {
-      if (value !== undefined) {
-        setSelectedValues(value);
-      }
-    }, [value]);
-
+    const [selectedValues, setSelectedValues] =
+      React.useState<string[]>(defaultValue);
     const [isPopoverOpen, setIsPopoverOpen] = React.useState(false);
     const [isAnimating, setIsAnimating] = React.useState(false);
 
@@ -216,143 +198,171 @@ export const MultiSelect = React.forwardRef<
         <PopoverTrigger asChild>
           <Button
             ref={ref}
-            variant="outline"
-            role="combobox"
-            aria-expanded={isPopoverOpen}
-            className={cn(
-              "w-full justify-between h-10 text-sm border-black",
-              !selectedValues.length && "text-muted-foreground",
-              className
-            )}
             {...props}
+            onClick={handleTogglePopover}
+            className={cn(
+              "flex h-auto min-h-10 w-full items-center justify-between rounded-md border bg-inherit p-1 hover:bg-inherit",
+              className,
+            )}
           >
-            <div className="flex gap-1 w-full overflow-x-auto overflow-y-hidden whitespace-nowrap">
-              {selectedValues && selectedValues.length > 0 ? (
-                <>
+            {selectedValues.length > 0 ? (
+              <div className="flex w-full items-center justify-between">
+                <div className="flex flex-wrap items-center">
                   {selectedValues.slice(0, maxCount).map((value) => {
-                    const option = options?.find((opt) => opt?.value === value);
+                    const option = options.find((o) => o.value === value);
+                    const IconComponent = option?.icon;
                     return (
                       <Badge
                         key={value}
-                        variant="secondary"
-                        className="mr-1 bg-white text-black border border-gray-200 hover:bg-gray-50"
+                        className={cn(
+                          isAnimating ? "animate-bounce" : "",
+                          multiSelectVariants({ variant }),
+                        )}
+                        style={{ animationDuration: `${animation}s` }}
                       >
-                        {option?.label || value}
-                        <button
-                          className="ml-1 ring-offset-background rounded-full outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              onValueChange(selectedValues.filter((v) => v !== value));
-                            }
+                        {IconComponent && (
+                          <IconComponent className="mr-2 h-4 w-4" />
+                        )}
+                        {option?.label}
+                        <XCircle
+                          className="ml-2 h-4 w-4 cursor-pointer"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            toggleOption(value);
                           }}
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                          }}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            onValueChange(selectedValues.filter((v) => v !== value));
-                          }}
-                        >
-                          <X className="h-3 w-3 text-gray-500 hover:text-gray-700" />
-                        </button>
+                        />
                       </Badge>
                     );
                   })}
                   {selectedValues.length > maxCount && (
                     <Badge
-                      variant="secondary"
-                      className="mr-1 bg-primary text-primary-foreground hover:bg-primary"
+                      className={cn(
+                        "border-foreground/1 bg-transparent text-foreground hover:bg-transparent",
+                        isAnimating ? "animate-bounce" : "",
+                        multiSelectVariants({ variant }),
+                      )}
+                      style={{ animationDuration: `${animation}s` }}
                     >
-                      +{selectedValues.length - maxCount} more
+                      {`+ ${selectedValues.length - maxCount} more`}
+                      <XCircle
+                        className="ml-2 h-4 w-4 cursor-pointer"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          clearExtraOptions();
+                        }}
+                      />
                     </Badge>
                   )}
-                </>
-              ) : (
-                <span className="text-muted-foreground">Select options</span>
-              )}
-            </div>
-            <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+                </div>
+                <div className="flex items-center justify-between">
+                  <XIcon
+                    className="mx-2 h-4 cursor-pointer text-muted-foreground"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleClear();
+                    }}
+                  />
+                  <Separator
+                    orientation="vertical"
+                    className="flex h-full min-h-6"
+                  />
+                  <ChevronDown className="mx-2 h-4 cursor-pointer text-muted-foreground" />
+                </div>
+              </div>
+            ) : (
+              <div className="mx-auto flex w-full items-center justify-between">
+                <span className="mx-3 text-sm text-muted-foreground">
+                  {placeholder}
+                </span>
+                <ChevronDown className="mx-2 h-4 cursor-pointer text-muted-foreground" />
+              </div>
+            )}
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="w-auto min-w-[200px] max-w-[400px] max-h-[400px] overflow-y-auto p-0 text-smallFont z-50 dark:bg-gray-700"
+          className="w-auto p-0"
           align="start"
           onEscapeKeyDown={() => setIsPopoverOpen(false)}
         >
-          {headerContent && (
-            <div className="p-2 border-b">
-              {headerContent}
-            </div>
-          )}
           <Command>
             <CommandInput
               placeholder="Search..."
               onKeyDown={handleInputKeyDown}
-              className="text-smallFont"
             />
-            <div className="overflow-y-auto overflow-x-hidden scrollbar">
-              <CommandList>
-                <CommandEmpty>No results found.</CommandEmpty>
-                <CommandGroup>
-                  {options?.map((option) => {
-                    const isSelected = selectedValues.includes(option.value);
-                    return (
-                      <CommandItem
-                        key={option.value}
-                        value={option.value}
-                        onSelect={() => toggleOption(option.value)}
-                        className="cursor-pointer"
-                      >
-                        <div
-                          className={cn(
-                            "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary flex-shrink-0",
-                            isSelected
-                              ? "bg-primary text-primary-foreground"
-                              : "opacity-50 [&_svg]:invisible",
-                          )}
-                        >
-                          <CheckIcon className="h-4 w-4" />
-                        </div>
-                        {option.icon && (
-                          <option.icon className="mr-2 h-4 w-4 text-muted-foreground flex-shrink-0" />
+            <CommandList>
+              <CommandEmpty>No results found.</CommandEmpty>
+              <CommandGroup>
+                <CommandItem
+                  key="all"
+                  onSelect={toggleAll}
+                  className="cursor-pointer"
+                >
+                  <div
+                    className={cn(
+                      "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                      selectedValues.length === options.length
+                        ? "bg-primary text-primary-foreground"
+                        : "opacity-50 [&_svg]:invisible",
+                    )}
+                  >
+                    <CheckIcon className="h-4 w-4" />
+                  </div>
+                  <span>(Select All)</span>
+                </CommandItem>
+                {options.map((option) => {
+                  const isSelected = selectedValues.includes(option.value);
+                  return (
+                    <CommandItem
+                      key={option.value}
+                      onSelect={() => toggleOption(option.value)}
+                      className="cursor-pointer"
+                    >
+                      <div
+                        className={cn(
+                          "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                          isSelected
+                            ? "bg-primary text-primary-foreground"
+                            : "opacity-50 [&_svg]:invisible",
                         )}
-                        <span className="text-subBody break-words flex-1 min-w-0">
-                          {option.label}
-                        </span>
+                      >
+                        <CheckIcon className="h-4 w-4" />
+                      </div>
+                      {option.icon && (
+                        <option.icon className="mr-2 h-4 w-4 text-muted-foreground" />
+                      )}
+                      <span>{option.label}</span>
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+              <CommandSeparator />
+              <CommandGroup>
+                <div className="flex items-center justify-between">
+                  {selectedValues.length > 0 && (
+                    <>
+                      <CommandItem
+                        onSelect={handleClear}
+                        className="flex-1 cursor-pointer justify-center"
+                      >
+                        Clear
                       </CommandItem>
-                    );
-                  })}
-                </CommandGroup>
-                <CommandSeparator />
-              </CommandList>
-            </div>
+                      <Separator
+                        orientation="vertical"
+                        className="flex h-full min-h-6"
+                      />
+                    </>
+                  )}
+                  <CommandItem
+                    onSelect={() => setIsPopoverOpen(false)}
+                    className="max-w-full flex-1 cursor-pointer justify-center"
+                  >
+                    Close
+                  </CommandItem>
+                </div>
+              </CommandGroup>
+            </CommandList>
           </Command>
         </PopoverContent>
-
-        {/* Add custom styles for scrollbar */}
-        <style jsx global>{`
-          .scrollbar::-webkit-scrollbar {
-            width: 6px;
-          }
-          .scrollbar::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 3px;
-          }
-          .scrollbar::-webkit-scrollbar-thumb {
-            background: #888;
-            border-radius: 3px;
-          }
-          .scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #555;
-          }
-          .scrollbar {
-            scrollbar-width: thin;
-            scrollbar-color: #888 #f1f1f1;
-          }
-        `}</style>
-
         {animation > 0 && selectedValues.length > 0 && (
           <WandSparkles
             className={cn(

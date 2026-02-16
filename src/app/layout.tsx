@@ -10,8 +10,6 @@ import { ReactQueryProvider } from "@/context";
 import { PackageProvider } from '@/components/mf/PackageContext';
 import { DateRangeProvider } from "@/components/mf/DateRangeContext";
 import {LoadingProvider} from "@/components/mf/LoadingContext";
-import { QueryClientProvider } from '@tanstack/react-query';
-import { queryClient } from '@/lib/queryClient';
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",

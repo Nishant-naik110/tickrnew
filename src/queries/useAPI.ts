@@ -16,8 +16,8 @@ export function useAPI<D, E>({
       ...options.headers,
       // Add the Authorization header only on the client side
       Authorization:
-        typeof window !== "undefined" && localStorage.getItem("AccessToken")
-          ? `${localStorage.getItem("AccessToken")}`
+        typeof window !== "undefined" && sessionStorage.getItem("AccessToken")
+          ? `${sessionStorage.getItem("AccessToken")}`
           : undefined,
     },
   };

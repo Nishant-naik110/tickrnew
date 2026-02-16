@@ -19,7 +19,7 @@
 //   };
 
 
-//   const headingStyles = 'text-subHeader ml-2';
+//   const headingStyles = 'text-sub-header ml-2';
 
 
 //   // Data for the ProfileCard, including button information

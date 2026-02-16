@@ -24,11 +24,11 @@ export function PackageSelector({ packages, className }: PackageSelectorProps) {
       }}
     >
       <SelectTrigger className={className}>
-        <SelectValue className="text-smallFont" placeholder="Select a package" />
+        <SelectValue className="text-small-font" placeholder="Select a package" />
       </SelectTrigger>
       <SelectContent className='w-32 ' >
         {packages.map((pkg) => (
-          <SelectItem  className="text-smallFont" key={pkg} value={pkg}>
+          <SelectItem  className="text-small-font" key={pkg} value={pkg}>
             {pkg} 
           </SelectItem>
         ))}

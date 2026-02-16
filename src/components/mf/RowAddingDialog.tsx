@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React from "react"
 import { Button } from "@/components/ui/button"
 import { z } from "zod"
 import { useForm, useFieldArray } from "react-hook-form"
@@ -10,21 +10,17 @@ import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogClose } from "
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import EllipsisTooltip from "@/components/mf/EllipsisTooltip"
-import { MultiSelect } from "@/components/ui/multi-select"
-import {useEffect} from "react";
 
 // Generic types for dynamic configuration
 interface FieldConfig {
   name: string
   label: string
-  placeholder?: string
+  placeholder: string
   required: boolean
   disabled?: boolean
   dependsOn?: string
   width?: string
   showOnlyForFirstRow?: boolean
-  isMultiple?: boolean
-  type?: "input" | "select" | "multiselect"
 }
 
 interface OptionData {
@@ -61,30 +57,11 @@ interface ValidationConfig {
 }
 
 interface DynamicFieldValues {
-  [key: string]: string | string[];
-  name: string;
-  email: string;
-  Products: string;
-  Role: string;
-  Packages: string[];
+  [key: string]: string;
 }
 
 interface FormValues {
-  user: string;
-  fields: DynamicFieldValues[];
-}
-
-interface EditFormValues extends DynamicFieldValues {
-  name: string;
-  email: string;
-  Products: string;
-  Role: string;
-  Packages: string[];
-}
-
-interface FieldArrayItem {
-  id: string;
-  [key: string]: any;
+  [key: string]: string | DynamicFieldValues[];
 }
 
 interface DynamicFormDialogProps {
@@ -92,7 +69,6 @@ interface DynamicFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  mode?: "create" | "edit" | "view"
 
   // Form configuration
   userFieldConfig: FieldConfig
@@ -109,7 +85,7 @@ interface DynamicFormDialogProps {
 
   // Callbacks
   onSubmit: (data: any) => void
-  onFieldChange: (fieldName: string, value: string | string[], rowIndex: number, formSetValue: any) => void
+  onFieldChange: (fieldName: string, value: string, rowIndex: number, formSetValue: any) => void
   onUserSelect?: (value: string) => void
   handleAddField?: () => void
 
@@ -131,18 +107,12 @@ interface DynamicFormDialogProps {
     icon?: React.ReactNode
     className?: string
   }
-
-  // Add a prop to receive initial values for edit mode
-  initialValues?: {
-    [key: string]: any;
-  };
 }
 
 const DynamicFormDialog: React.FC<DynamicFormDialogProps> = ({
   open,
   onOpenChange,
   title,
-  mode = "create",
   userFieldConfig,
   dynamicFieldsConfig,
   validationConfig,
@@ -157,201 +127,78 @@ const DynamicFormDialog: React.FC<DynamicFormDialogProps> = ({
   labels,
   addButtonConfig,
   removeButtonConfig,
-  initialValues,
 }) => {
-  // Add search state and ref
-  const [searchQuery, setSearchQuery] = useState("");
-  const searchInputRef = React.useRef<HTMLInputElement>(null);
-
-  // Reset search query when dialog opens/closes
-  React.useEffect(() => {
-    if (!open) {
-      setSearchQuery("");
-    }
-  }, [open]);
-
-  // Add function to clear search query
-  const clearSearchQuery = () => {
-    setSearchQuery("");
-    if (searchInputRef.current) {
-      searchInputRef.current.value = "";
-    }
-  };
-
   // Create dynamic validation schema
-  // const createValidationSchema = () => {
-  //   const fieldsSchema: { [key: string]: z.ZodType<any> } = {};
-  //   dynamicFieldsConfig.forEach((field) => {
-  //     if (field.isMultiple) {
-  //       fieldsSchema[field.name] = field.required
-  //         ? z.array(z.string()).min(1, validationConfig.dynamicFields.fields[field.name]?.message || `${field.label} is required`)
-  //         : z.array(z.string()).optional();
-  //     } else {
-  //       fieldsSchema[field.name] = field.required
-  //         ? z.string().min(1, validationConfig.dynamicFields.fields[field.name]?.message || `${field.label} is required`)
-  //         : z.string().optional();
-  //     }
-  //   });
-  //   return z.object({
-  //     user: z.string().min(1, validationConfig.userField.message),
-  //     fields: z
-  //       .array(z.object({
-  //         name: z.string().min(1, "Name is required"),
-  //         email: z.string().email("Invalid email address"),
-  //         Products: z.string().min(1, "Product is required"),
-  //         Role: z.string().min(1, "Role is required"),
-  //         Packages: z.array(z.string()).min(1, "At least one package is required"),
-  //       }))
-  //       .min(validationConfig.dynamicFields.minItems, validationConfig.dynamicFields.message),
-  //   });
-  // };
+  const createValidationSchema = () => {
+    const fieldsSchema: { [key: string]: z.ZodType<any> } = {}
 
-  // const formSchema = createValidationSchema()
+    dynamicFieldsConfig.forEach((field) => {
+      fieldsSchema[field.name] = field.required
+        ? z.string().min(1, validationConfig.dynamicFields.fields[field.name]?.message || `${field.label} is required`)
+        : z.string().optional()
+    })
+
+    return z.object({
+      [userFieldConfig.name]: z.string().min(1, validationConfig.userField.message),
+      [validationConfig.dynamicFields.name]: z
+        .array(z.object(fieldsSchema))
+        .min(validationConfig.dynamicFields.minItems, validationConfig.dynamicFields.message),
+    })
+  }
+
+  const formSchema = createValidationSchema()
 
   // Create default values
-  const createDefaultValues = (): FormValues => {
-    if (mode === "edit" && initialValues) {
-      return {
-        user: initialValues.name || "",
-        fields: [
-          {
-            name: initialValues.name || "",
-            email: initialValues.email || "",
-            Products: initialValues.Products || "",
-            Role: initialValues.Role || "",
-            Packages: initialValues.Packages || [],
-          },
-        ],
-      };
-    }
+  const createDefaultValues = () => {
+    const defaultFieldValues: DynamicFieldValues = {}
+    dynamicFieldsConfig.forEach((field) => {
+      defaultFieldValues[field.name] = ""
+    })
+
     return {
-      user: "",
-      fields: [
-        {
-          name: "",
-          email: "",
-          Products: "",
-          Role: "",
-          Packages: [],
-        },
-      ],
-    };
+      [userFieldConfig.name]: "",
+      [validationConfig.dynamicFields.name]: [defaultFieldValues],
+    }
   }
 
   const form = useForm<FormValues>({
-    // resolver: zodResolver(formSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: createDefaultValues(),
   })
 
-  //console.log("🧾 Form defaultValues after useForm:", form.getValues());
   const { control, watch, reset, setValue, getValues, trigger } = form
 
   const { fields, append, remove } = useFieldArray({
     control,
-    name: "fields",
+    name: validationConfig.dynamicFields.name as keyof FormValues,
   })
-
-  useEffect(() => {
-    if (mode === "edit") {
-      const values = getValues();
-      //console.log("Edit mode watch values:", values.fields?.[0]);
-    } else {
-     // console.log("Create mode watch values:", watch());
-    }
-  }, [watch(), mode, getValues, "fields"]);
 
   // Reset form when dialog opens
   React.useEffect(() => {
     if (open) {
-      // console.log("🔵 Dialog opened in RowAddingDialog");
-      // console.log("🔵 Mode:", mode);
-      // console.log("🔵 Initial Values:", initialValues);
-      
-      if (mode === "edit" && initialValues) {
-        // For edit mode, set values from initialValues
-        const formValues: FormValues = {
-          user: initialValues.name || "",
-          fields: [{
-            name: initialValues.name || "",
-            email: initialValues.email || "",
-            Products: initialValues.Products || "",
-            Role: initialValues.Role || "",
-            Packages: initialValues.Packages || []
-          }]
-        };
-       // console.log("🔵 Setting form values:", formValues);
-        reset(formValues);
-        
-        // Force a re-render of the form fields
-        setTimeout(() => {
-          const currentValues = getValues();
-          //console.log("🔵 Current form values after reset:", currentValues);
-          
-          // Set each field individually to ensure they are updated
-          setValue("user", formValues.user);
-          setValue("fields.0.name", formValues.fields[0].name);
-          setValue("fields.0.email", formValues.fields[0].email);
-          setValue("fields.0.Products", formValues.fields[0].Products);
-          setValue("fields.0.Role", formValues.fields[0].Role);
-          setValue("fields.0.Packages", formValues.fields[0].Packages);
-        }, 0);
-      } else {
-        //console.log("🔵 Resetting to default values");
-        reset(createDefaultValues());
-      }
+      reset(createDefaultValues())
     }
-  }, [open, reset, mode, initialValues, "user", "fields", setValue, getValues]);
-
-  // Add a watch effect to monitor form values
-  useEffect(() => {
-    const subscription = watch((value) => {
-      //console.log("🔵 Form values changed:", value);
-    });
-    return () => subscription.unsubscribe();
-  }, [watch]);
+  }, [open, reset])
 
   const handleAddNewField = () => {
-    if (mode === "edit") {
-      // No need to add fields in edit mode
-      return;
-    }
-    
-    const defaultFieldValues: DynamicFieldValues = {
-      name: "",
-      email: "",
-      Products: "",
-      Role: "",
-      Packages: []
-    }
-    append(defaultFieldValues as any)
+    const defaultFieldValues: DynamicFieldValues = {}
+    dynamicFieldsConfig.forEach((field) => {
+      defaultFieldValues[field.name] = ""
+    })
+    append(defaultFieldValues)
     if (handleAddField) {
       handleAddField()
     }
   }
 
   const handleRemoveField = (index: number) => {
-    if (mode === "edit") {
-      // No need to remove fields in edit mode
-      return;
-    }
     if (fields.length > 1) remove(index)
   }
 
-  const userSelected = mode === "edit" ? true : watch("user") ? true : false
+  const userSelected = watch(userFieldConfig.name as any) ? true : false
 
   const isRowComplete = (index: number) => {
-    if (mode === "edit") {
-      const values = getValues().fields?.[0] as EditFormValues;
-      return Boolean(
-        values?.name &&
-        values?.email &&
-        values?.Products &&
-        values?.Role &&
-        values?.Packages?.length > 0
-      );
-    }
-
-    const fieldsData = getValues().fields as DynamicFieldValues[]
+    const fieldsData = getValues(validationConfig.dynamicFields.name) as DynamicFieldValues[]
     if (!fieldsData?.[index]) return false
 
     return dynamicFieldsConfig.every((fieldConfig) => {
@@ -361,29 +208,22 @@ const DynamicFormDialog: React.FC<DynamicFormDialogProps> = ({
   }
 
   const areAllRowsComplete = () => {
-    if (mode === "edit") {
-      return isRowComplete(0);
-    }
-
-    const fieldsData = getValues().fields as DynamicFieldValues[]
+    const fieldsData = getValues(validationConfig.dynamicFields.name) as DynamicFieldValues[]
     if (!fieldsData || fieldsData.length === 0) return false
 
     return fieldsData.every((field: DynamicFieldValues, index: number) => isRowComplete(index))
   }
 
   const isFormValid = userSelected && areAllRowsComplete()
-  const lastRowIndex = mode === "edit" ? 0 : (watch("fields")?.length - 1 || 0)
+  const lastRowIndex = watch(validationConfig.dynamicFields.name as any)?.length - 1 || 0
   const isLastRowComplete = isRowComplete(lastRowIndex)
 
   // Watch for field changes to trigger validation
-  if (mode !== "edit") {
-    watch("fields")
-  }
+  watch(validationConfig.dynamicFields.name as any)
 
   const handleSubmit = (data: FormValues) => {
-    //console.log("Form submission data:", data);
 
-    if (!areAllRowsComplete()) {
+    if (!data[userFieldConfig.name] || !areAllRowsComplete()) {
       trigger()
       return
     }
@@ -394,19 +234,11 @@ const DynamicFormDialog: React.FC<DynamicFormDialogProps> = ({
     reset(createDefaultValues())
   }
 
-  const handleFieldChange = (fieldName: string, value: string | string[], index: number) => {
-    //console.log("🔵 Field change:", { fieldName, value, index });
-    if (mode === "edit") {
-      const path = `fields.0.${fieldName}`;
-     // console.log("🔵 Setting field value:", { path, value });
-      setValue(path as any, value);
-      return;
-    }
-
+  const handleFieldChange = (fieldName: string, value: string, index: number) => {
     // Clear dependent fields only, not the current field
     const dependentFields = dynamicFieldsConfig.filter((field) => field.dependsOn === fieldName)
     dependentFields.forEach((depField) => {
-      setValue(`fields.${index}.${depField.name}` as any, depField.isMultiple ? [] : "")
+      setValue(`${validationConfig.dynamicFields.name}.${index}.${depField.name}` as any, "")
     })
 
     // Call the parent's field change handler
@@ -425,214 +257,167 @@ const DynamicFormDialog: React.FC<DynamicFormDialogProps> = ({
     return "w-full  md:flex-1 md:mx-2"
   }
 
-  const renderField = (fieldConfig: FieldConfig, index: number, isUserField = false) => {
+  const renderSelectField = (fieldConfig: FieldConfig, index: number, isUserField = false) => {
     const fieldName = isUserField
       ? userFieldConfig.name
-      : `fields.${index}.${fieldConfig.name}`
+      : `${validationConfig.dynamicFields.name}.${index}.${fieldConfig.name}`
 
+    // Get the parent field's value if this field depends on another
     const dependsOnValue = fieldConfig.dependsOn
-      ? watch(`fields.${index}.${fieldConfig.dependsOn}` as any)
+      ? watch(`${validationConfig.dynamicFields.name}.${index}.${fieldConfig.dependsOn}` as any)
       : null
 
+    // For non-user fields that depend on user, check if user is selected
     const dependsOnUser = !isUserField && fieldConfig.dependsOn === "user"
-    const userValue = dependsOnUser ? watch("user") : null
+    const userValue = dependsOnUser ? watch(userFieldConfig.name) : null
 
-    const isDisabled = Boolean(
-      fieldConfig.disabled || 
-      (!isUserField && !userValue && fieldConfig.dependsOn === "user") ||
-      (fieldConfig.dependsOn && !dependsOnValue && fieldConfig.dependsOn !== "user")
-    )
+    // Determine if field should be disabled
+    const isDisabled = 
+      fieldConfig.disabled || // Explicitly disabled via config
+      (!isUserField && !userValue && fieldConfig.dependsOn === "user") || // Non-user field depending on user selection
+      (fieldConfig.dependsOn && !dependsOnValue && fieldConfig.dependsOn !== "user") // Field depending on another field's value
 
     const options = isUserField ? staticData[userFieldConfig.name] || [] : dynamicData[fieldConfig.name]?.[index] || []
     const isLoading = !isUserField && loadingStates[index]
 
-    // Filter options based on search query
-    const filteredOptions = options.filter(option => 
-      option.label.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    // Add debug logging
+    // console.log(`Rendering field ${fieldConfig.name}:`, {
+    //   isUserField,
+    //   dependsOnUser,
+    //   userValue,
+    //   dependsOnValue,
+    //   isDisabled,
+    //   fieldConfig
+    // })
 
     return (
       <FormField
         control={control}
         name={fieldName as any}
-        render={({ field }) => {
-          const fieldValue = field.value;
-          const isArrayValue = Array.isArray(fieldValue);
-          const stringValue = typeof fieldValue === 'string' ? fieldValue : '';
-
-          return (
-            <FormItem className="pl-2 mb-0.5">
-              <FormControl>
-                {fieldConfig.type === "input" ? (
-                  <input
-                    type="text"
-                    className="flex h-7 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                    value={stringValue}
-                    onChange={(e) => field.onChange(e.target.value)}
-                    disabled={isDisabled}
-                    placeholder={fieldConfig.placeholder}
-                  />
-                ) : fieldConfig.type === "multiselect" || fieldConfig.isMultiple ? (
-                  <MultiSelect
-                    options={options}
-                    value={isArrayValue ? (fieldValue as unknown as string[]) : []}
-                    onValueChange={(values) => {
-                      field.onChange(values);
-                      if (!isUserField) {
-                        setTimeout(() => {
-                          handleFieldChange(fieldConfig.name, values, index);
-                        }, 0);
-                      }
-                    }}
-                    placeholder={fieldConfig.placeholder}
-                    disabled={isDisabled}
-                    className="h-7 text-sm"
-                  />
-                ) : (
-                  <Select
-                    onValueChange={(value) => {
-                      field.onChange(value);
-                      if (!isUserField) {
-                        setTimeout(() => {
-                          handleFieldChange(fieldConfig.name, value, index);
-                        }, 0);
-                      }
-                    }}
-                    value={stringValue}
-                    disabled={isDisabled}
-                    onOpenChange={(open) => {
-                      if (open) {
-                        clearSearchQuery();
-                      }
-                    }}
-                  >
-                    <SelectTrigger className="text-sm h-7">
-                      {/* Custom rendering for selected value */}
-                      <SelectValue placeholder={fieldConfig.placeholder}>
-                        {
-                          // Find the label for the selected value
-                          options.find(opt => opt.value === stringValue)?.label || ""
-                        }
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <div className="px-2 pb-2">
-                        <input
-                          ref={searchInputRef}
-                          type="text"
-                          placeholder="Search..."
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          onKeyDown={(e) => {
-                            // Prevent select from closing when typing
-                            e.stopPropagation();
-                          }}
-                          className="flex h-8 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                        />
-                      </div>
-                      {(globalLoading && isUserField) || isLoading ? (
-                        <div className="px-2 py-0.5 text-sm text-muted-foreground">{labels.loading}</div>
-                      ) : filteredOptions.length > 0 ? (
-                        filteredOptions.map((option, idx) => (
-                          <SelectItem key={idx} value={option.value} disabled={option.disabled}>
-                            {isUserField ? (
-                              <EllipsisTooltip content={option.label} className="max-w-[180px]" />
-                            ) : (
-                              option.label
-                            )}
-                          </SelectItem>
-                        ))
-                      ) : (
-                        <SelectItem value="_no_data" disabled>
-                          {labels.noDataFound}
-                        </SelectItem>
-                      )}
-                    </SelectContent>
-                  </Select>
-                )}
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          );
-        }}
+        render={({ field }) => (
+          <FormItem className=" pl-2 mb-0.5">
+            <FormControl>
+              <Select
+                onValueChange={(value) => {
+                  // Set the field value immediately
+                  field.onChange(value)
+                  
+                  // Then handle the field change logic
+                  if (isUserField) {
+                    handleUserChange(value)
+                  } else {
+                    // Use setTimeout to ensure the field value is set before clearing dependent fields
+                    setTimeout(() => {
+                      handleFieldChange(fieldConfig.name, value, index)
+                    }, 0)
+                  }
+                }}
+                value={field.value}
+                disabled={isDisabled}
+              >
+                <SelectTrigger className="text-sm h-7">
+                  <SelectValue placeholder={fieldConfig.placeholder} />
+                </SelectTrigger>
+                <SelectContent>
+                  {(globalLoading && isUserField) || isLoading ? (
+                    <div className="px-2 py-0.5 text-sm text-muted-foreground ">{labels.loading}</div>
+                  ) : options.length > 0 ? (
+                    options.map((option, idx) => (
+                      <SelectItem key={idx} value={option.value} disabled={option.disabled}>
+                        {isUserField ? (
+                          <EllipsisTooltip content={option.label} className="max-w-[180px]" />
+                        ) : (
+                          option.label
+                        )}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="_no_data" disabled>
+                      {labels.noDataFound}
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
       />
     )
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl max-h-[80vh] overflow-y-auto p-4">
+      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto p-4">
         <DialogHeader className="font-semibold pb-1">{title}</DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="">
+            <div className="hidden md:flex">
+              <div className={getFieldWidth(userFieldConfig, true)}>
+                <FormLabel className="font-semibold block  ml-4 text-xs">{userFieldConfig.label}</FormLabel>
+              </div>
+              {dynamicFieldsConfig.map((fieldConfig, idx) => (
+                <div key={fieldConfig.name} className={getFieldWidth(fieldConfig, false)}>
+                  <FormLabel className="font-semibold block ml-4 text-xs">{fieldConfig.label}</FormLabel>
+                </div>
+              ))}
+              <div className="w-24 ">
+                <span className="text-sm text-transparent">{labels.actions}</span>
+              </div>
+            </div>
+
             {/* Dynamic Form Fields */}
-            {fields.map((field: FieldArrayItem, index, array) => (
-              <div key={field.id} className="mb-6 p-4 border border-gray-200 rounded-lg bg-gray-50 shadow-sm">
-                {index > 0 && <div className="text-xs text-gray-500 mb-3 font-medium">Row {index + 1}</div>}
-                {/* Single Row: User, Product, Role, Package */}
-                <div className="flex flex-col md:flex-row md:items-center md:space-y-0 mb-4">
-                  {/* User Selection Field */}
-                  <div className="w-full md:w-1/4 md:mr-4">
-                    {(index === 0 || !userFieldConfig.showOnlyForFirstRow) && (
-                      <div>
-                        <FormLabel className="font-semibold block text-sm mb-1">
-                          {userFieldConfig.label}
-                        </FormLabel>
-                        {renderField(userFieldConfig, index, true)}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Product Field */}
-                  <div className="w-full md:w-1/4 md:mr-4">
-                    <FormLabel className="font-semibold block text-sm mb-1">Products</FormLabel>
-                    {renderField(dynamicFieldsConfig[0], index)}
-                  </div>
-
-                  {/* Role Field */}
-                  <div className="w-full md:w-1/4 md:mr-4">
-                    <FormLabel className="font-semibold block text-sm mb-1">Role</FormLabel>
-                    {renderField(dynamicFieldsConfig[1], index)}
-                  </div>
-
-                  {/* Package Field */}
-                  <div className="w-full md:w-1/4">
-                    <FormLabel className="font-semibold block text-sm mb-1">Package</FormLabel>
-                    {renderField(dynamicFieldsConfig[2], index)}
-                  </div>
+            {fields.map((field, index, array) => (
+              <div key={field.id} className="flex flex-col md:flex-row md:items-center  md:space-y-0">
+                {/* User Selection Field */}
+                <div className={getFieldWidth(userFieldConfig, true)}>
+                  {(index === 0 || !userFieldConfig.showOnlyForFirstRow) && (
+                    <div>
+                      <FormLabel className="md:hidden  ml-2 text-sm font-semibold block">
+                        {userFieldConfig.label}
+                      </FormLabel>
+                      {renderSelectField(userFieldConfig, index, true)}
+                    </div>
+                  )}
                 </div>
 
-                {/* Action Buttons */}
-                {mode !== "edit" && (
-                  <div className="flex justify-end mt-4">
-                    <div className="flex space-x-2">
-                      {index > 0 && (
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="icon"
-                          className={removeButtonConfig?.className || "h-8 w-8"}
-                          onClick={() => handleRemoveField(index)}
-                          disabled={array.length <= 1 || !userSelected}
-                        >
-                          {removeButtonConfig?.icon || <Trash2 className="h-4 w-4" />}
-                        </Button>
-                      )}
-                      {index === array.length - 1 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className={addButtonConfig?.className || "h-8 w-8 hover:text-white"}
-                          onClick={handleAddNewField}
-                          disabled={!userSelected}
-                        >
-                          {addButtonConfig?.icon || <Plus className="h-5 w-5 text-primary" />}
-                        </Button>
-                      )}
-                    </div>
+                {/* Dynamic Fields */}
+                {dynamicFieldsConfig.map((fieldConfig) => (
+                  <div key={fieldConfig.name} className={getFieldWidth(fieldConfig, false)}>
+                    <FormLabel className="md:hidden text-sm font-semibold block">{fieldConfig.label}</FormLabel>
+                    {renderSelectField(fieldConfig, index)}
                   </div>
-                )}
+                ))}
+
+                {/* Action Buttons */}
+                <div className="flex w-full justify-end md:justify-start md:w-24 md:ml-2 md:mt-0">
+                  <div className="flex space-x-1">
+                    {index > 0 && (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        className={removeButtonConfig?.className || "h-5 w-5"}
+                        onClick={() => handleRemoveField(index)}
+                        disabled={array.length <= 1 || !userSelected}
+                      >
+                        {removeButtonConfig?.icon || <Trash2 className="h-4 w-4" />}
+                      </Button>
+                    )}
+                    {index === array.length - 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className={addButtonConfig?.className || "h-5 w-5 hover:text-white"}
+                        onClick={handleAddNewField}
+                        disabled={!userSelected || !isLastRowComplete}
+                      >
+                        {addButtonConfig?.icon || <Plus className="h-5 w-5 text-primary" />}
+                      </Button>
+                    )}
+                  </div>
+                </div>
               </div>
             ))}
 

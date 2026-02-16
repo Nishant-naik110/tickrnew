@@ -4,7 +4,6 @@ import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
 import { cn } from "@/lib/utils";
-import { DotSquare } from "lucide-react";
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
@@ -113,7 +112,6 @@ const ChartTooltipContent = React.forwardRef<
       nameKey?: string;
       labelKey?: string;
       isPercentage?: boolean; // Add this prop
-      isFullscreen?: boolean; // Add fullscreen prop
     }
 >(
   (
@@ -132,7 +130,6 @@ const ChartTooltipContent = React.forwardRef<
       nameKey,
       labelKey,
       isPercentage = false, // Default to false
-      isFullscreen = false, // Default to false
     },
     ref,
   ) => {
@@ -184,8 +181,7 @@ const ChartTooltipContent = React.forwardRef<
       <div
         ref={ref}
         className={cn(
-          "grid min-w-[10rem] items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 shadow-xl",
-          isFullscreen ? "text-sm" : "text-xs",
+          "grid min-w-[10rem] items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl",
           className,
         )}
       >
@@ -234,8 +230,7 @@ const ChartTooltipContent = React.forwardRef<
                     )}
                     <div
                       className={cn(
-                        "flex flex-1 justify-between leading-none",
-                        isFullscreen ? "text-sm" : "text-smallFont",
+                        "flex flex-1 justify-between leading-none text-small-font",
                         nestLabel ? "items-end" : "items-center",
                       )}
                     >
@@ -246,12 +241,9 @@ const ChartTooltipContent = React.forwardRef<
                         </span>
                       </div>
                       {item.value !== undefined && (
-        <span className={cn(
-          "font-mono font-medium tabular-nums text-foreground",
-          isFullscreen ? "text-sm" : "text-smallFont"
-        )}>
+        <span className="font-mono font-medium text-small-font tabular-nums text-foreground">
           {typeof item.value === 'number' ? (
-            isPercentage ?
+            isPercentage ? // Use the isPercentage prop instead
               `${item.value.toFixed(2)}%`
             : 
               item.value.toLocaleString()
@@ -281,12 +273,10 @@ const ChartLegendContent = React.forwardRef<
     Pick<RechartsPrimitive.LegendProps, "payload" | "verticalAlign"> & {
       hideIcon?: boolean;
       nameKey?: string;
-      isFullscreen?: boolean; // Add fullscreen prop
-      indicatorShape?: "dot" | "rectangle"; 
     }
 >(
   (
-    { className, hideIcon = false, payload, verticalAlign = "bottom", nameKey, isFullscreen = false,indicatorShape="dot" },
+    { className, hideIcon = false, payload, verticalAlign = "bottom", nameKey },
     ref,
   ) => {
     const { config } = useChart();
@@ -299,8 +289,7 @@ const ChartLegendContent = React.forwardRef<
       <div
         ref={ref}
         className={cn(
-          "flex items-center justify-center gap-4",
-          isFullscreen ? "text-base" : "text-xs",
+          "flex items-center justify-center gap-4 text-small-font",
           verticalAlign === "top" ? "pb-3" : "pt-3",
           className,
         )}
@@ -320,11 +309,7 @@ const ChartLegendContent = React.forwardRef<
                 <itemConfig.icon />
               ) : (
                 <div
-                  className={cn(
-                    "shrink-0 rounded-[2px]",
-                    isFullscreen ? "h-5 w-5" : "h-3 w-3",
-                    indicatorShape === "dot" ? "rounded-full" : "rounded-[2px]"  // Shape condition here
-                  )}
+                  className="h-2 w-2 shrink-0 rounded-[2px]"
                   style={{
                     backgroundColor: item.color,
                   }}
@@ -379,124 +364,6 @@ function getPayloadConfigFromPayload(
     : config[key as keyof typeof config];
 }
 
-// Reusable CustomTick component
-interface CustomTickProps {
-  x: number;
-  y: number;
-  payload: {
-    value: string | number;
-  };
-  chartConfig?: {
-    [key: string]: {
-      label: string;
-      color: string;
-    };
-  };
-  isFullscreen?: boolean;
-  angle?: number;
-  textAnchor?: string;
-  xOffset?: number;
-  yOffset?: number;
-  maxLength?: number;
-  truncateLength?: number;
-  axisType?: 'x' | 'y'; // Add axis type for better positioning
-  disableTruncate?: boolean; // If true, show full label
-  yAxisXOffset?: number; // Custom xOffset for Y-axis labels
-  yAxisXOffsetFullscreen?: number; // Custom xOffset for Y-axis labels in fullscreen
-  dy?:number;
-  fullscreenDy?:number,
-  yAxisPercentage?:boolean;
-  onLabelClick?: (value: string) => void;
-}
-
-const CustomTick: React.FC<CustomTickProps> = ({ 
-  x, 
-  y, 
-  payload, 
-  chartConfig,
-  isFullscreen = false,
-  angle = 0,
-  textAnchor = "middle",
-  xOffset = 9,
-  yOffset = 0,
-  maxLength = 8,
-  truncateLength = 10,
-  axisType = 'x',
-  disableTruncate = false,
-  yAxisXOffset,
-  yAxisXOffsetFullscreen,
-  yAxisPercentage= false,
-  dy=4,
-  fullscreenDy=10,
-  onLabelClick,
-}) => {
-    const rawValue = payload.value;
-    const parsedValue =
-    typeof rawValue === 'string' ? parseFloat(rawValue.replace('%', '')) : rawValue;
-     const isYAxis = axisType === 'y';
-   const formattedValue = isYAxis
-    ? yAxisPercentage
-      ? `${parsedValue}%`
-      : typeof parsedValue === 'number' && !isNaN(parsedValue)
-        ? Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(parsedValue)
-        : rawValue
-    : rawValue;
- const label = chartConfig?.[payload.value]?.label || formattedValue;
-const labelString = String(label);// Convert to string for length and slice operations
-  
-  // Adjust values based on fullscreen state and axis type
-  const fontSize = isFullscreen ? 16 : 12;
-  
-  // Calculate dynamic width based on text length for Y-axis with minimal parameters
-  const getDynamicWidth = (text: string, isYAxis: boolean) => {
-    if (!isYAxis) {
-      return isFullscreen ? "80px" : "60px"; // X-axis keeps fixed width
-    }
-    
-    const charWidth = isFullscreen ? 5 : 4; // Further reduced width per character
-    const minWidth = isFullscreen ? 20 : 15; // Further reduced minimum width
-    const maxWidth = isFullscreen ? 50 : 40; // Further reduced maximum width
-    
-    const calculatedWidth = text.length * charWidth;
-    return Math.max(minWidth, Math.min(calculatedWidth, maxWidth)) + "px";
-  };
-  
-  const width = getDynamicWidth(labelString, axisType === 'y');
- const adjustedMaxLength = isFullscreen ? truncateLength + 2 : truncateLength;
-const adjustedTruncateLength = adjustedMaxLength;
-  // Adjust positioning based on axis type - use yAxisXOffset if provided, otherwise default to -12 for Y-axis
-  const adjustedXOffset = axisType === 'y' ? (yAxisXOffset !== undefined ? (isFullscreen ? (yAxisXOffsetFullscreen !== undefined ? yAxisXOffsetFullscreen : -6) : yAxisXOffset) : (isFullscreen ? -6 : -6)) : xOffset;
-  const adjustedTextAnchor = textAnchor; // Use the passed textAnchor prop instead of overriding
-  const adjustedDy =
-    isFullscreen && fullscreenDy !== undefined ? fullscreenDy : dy;
-  return (
-    <g transform={`translate(${x},${y})`}>
-      <title>{labelString}</title> {/* Tooltip on hover */}
-      <text
-        x={adjustedXOffset}
-        y={yOffset}
-        dy={adjustedDy} // Adjusts vertical alignment
-        textAnchor={adjustedTextAnchor}
-        fontSize={fontSize}
-        className="truncate w-24"
-        style={{
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          width: width,
-           cursor: onLabelClick ? "pointer" : "default",
-        }}
-        onClick={() => onLabelClick?.(labelString)}
-      >
-        {disableTruncate
-          ? labelString
-          : labelString.length > adjustedMaxLength
-            ? `${labelString.slice(0, adjustedTruncateLength)}...`
-            : labelString}
-      </text>
-    </g>
-  );
-};
 export {
   ChartContainer,
   ChartTooltip,
@@ -504,5 +371,4 @@ export {
   ChartLegend,
   ChartLegendContent,
   ChartStyle,
-  CustomTick,
 };

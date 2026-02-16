@@ -94,7 +94,7 @@ const CardwithSwitch: React.FC<CardSwitchProps> = ({
                   </div>
                   {isSelect && (
                     <Select>
-                      <SelectTrigger className="h-[30px] outline-none focus:ring-0 text-smallFont dark:text-white">
+                      <SelectTrigger className="h-[30px] outline-none focus:ring-0 text-small-font dark:text-white">
                         <SelectValue placeholder={Placeholder} />
                       </SelectTrigger>
                       <SelectContent>

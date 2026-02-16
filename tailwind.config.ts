@@ -11,10 +11,10 @@ const config: Config = {
     extend: {
       fontSize: {
         header: "1.25rem",
-        subHeader: "1rem",
+        "sub-header": "1rem",
         body: "0.875rem",
-        subBody: "0.75rem",
-        smallFont:"0.600rem",
+        "small-font":"0.600rem",
+        "tiny-font":"0.300rem",
       },
       colors: {
         background: "hsl(var(--background))",

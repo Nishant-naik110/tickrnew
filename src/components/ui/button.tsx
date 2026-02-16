@@ -10,14 +10,14 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-gradient-to-b from-primary to-secondary rounded-xl dark:from-primary dark:to-purple-500 text-primary-foreground  capitalize dark:text-white",
+          "bg-primary text-primary-foreground hover:opacity-75 rounded-full capitalize",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 capitalize",
         outline:
-          " bg-background hover:bg-accent hover:text-accent-foreground capitalize dark:text-accent-foreground",
+          "border border-input border-primary bg-background hover:bg-accent hover:text-accent-foreground capitalize dark:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:text-slate-800 capitalize",
-        ghost: "hover:text-accent-foreground capitalize",
+        ghost: "hover:bg-accent hover:text-accent-foreground capitalize",
         link: "text-primary underline-offset-4 hover:underline capitalize",
       },
       size: {
@@ -40,50 +40,17 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
-  icon?: React.ReactNode;
-  iconPosition?: "left" | "right";
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, icon, iconPosition = "left", children, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
-    
-    const renderContent = () => {
-      if (!icon) {
-        return children;
-      }
-
-      const iconElement = (
-        <span className={cn(
-          "flex-shrink-0",
-          children && iconPosition === "left" && "mr-2",
-          children && iconPosition === "right" && "ml-2"
-        )}>
-          {icon}
-        </span>
-      );
-
-      if (!children) {
-        return iconElement;
-      }
-
-      return (
-        <>
-          {iconPosition === "left" && iconElement}
-          {children}
-          {iconPosition === "right" && iconElement}
-        </>
-      );
-    };
-
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}
-      >
-        {renderContent()}
-      </Comp>
+      />
     );
   },
 );

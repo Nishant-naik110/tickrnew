@@ -42,7 +42,7 @@ export function APICall(q: APICallType) {
         switch (error.status) {
           case 401:
           // console.log("401");
-          // localStorage.clear();
+          // sessionStorage.clear();
           // window.location.href = "/";
           // break;
           default:
@@ -76,7 +76,7 @@ async function ApiCall<D = void>({
       switch (error.status) {
         case 401:
         // console.log("401");
-        // localStorage.clear();
+        // sessionStorage.clear();
         // window.location.href = "/";
         // break;
         default:
@@ -118,7 +118,7 @@ export async function fetchData(q: QueryFunctionContext) {
       switch (error.status) {
         case 401:
         // console.log("401");
-        // localStorage.clear();
+        // sessionStorage.clear();
         // window.location.href = "/";
         // break;
         default:

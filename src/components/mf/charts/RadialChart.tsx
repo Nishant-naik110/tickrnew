@@ -1,103 +1,94 @@
 "use client"
-import React, { useState, useEffect } from 'react';
-import { RadialBarChart, RadialBar, PolarAngleAxis, ResponsiveContainer, Label, PolarRadiusAxis } from "recharts";
-import { Card, CardContent, CardTitle } from '@/components/ui/card';
+import { Label, PolarRadiusAxis, RadialBar, RadialBarChart } from "recharts";
+import { useState,useEffect } from "react";
+
 import {
-    CardDescription,
-    CardFooter,
-    CardHeader,
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
 } from "@/components/ui/card"
 import {
-    ChartConfig,
-    ChartContainer,
-    ChartTooltip,
-    ChartTooltipContent,
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
 } from "@/components/ui/chart";
 import { Loader2 } from "lucide-react";
 import HeaderRow from "../HeaderRow";
-import { useFullscreen } from "@/hooks/use-fullscreen";
 
 interface RadialChartProps {
-    chartData?: { label?: string;[key: string]: string | number | undefined }[];
+    chartData?: { label?: string; [key: string]: string | number | undefined }[];
     chartConfig?: {
-        [key: string]: {
-            label: string;
-            color: string;
-        };
-    };
-    Device?: string;
-    backgroundcolors?: string;
-    textcolors?: string;
-    isLoading?: boolean;
-    isPercentage?: boolean;
-    selectedFrequency?: string;
-    placeholder?: string;
-    handleExport?: () => void;
-    onExpand: (key: string) => void;
-    onExport?: (format: string, title: string, key: string) => void;
-    title?: string;
-    isSelect?: boolean;
-    isRadioButton?: boolean;
-    handleFrequencyChange?: (value: string) => void;
-    selectoptions?: string[];
-    visitEventOptions?: { value: string; label: string }[];
-    handleTypeChange?: (value: string) => void;
-    selectedType?: string;
-    heading?: string;
-    isHeader?: boolean;
-    isCardTitle?: boolean;
-    centerValue?: number | string;
-    centerLabel?: string;
+      [key: string]: {
+        label: string;
+        color: string;
+      };
+  };
+  Device?:string;
+  Vname?:string;
+  Vvalue?:number;
+  Oname?:string;
+  Ovalue?:number;
+  backgroundcolors?:string;
+  textcolors?:string;
+  value1?:string;
+  value2?:string;
+  isLoading?:boolean;
+  isPercentage?:boolean;
+  selectedFrequency?:string;
+  placeholder?:string;
+  handleExport?: () => void;
+  onExpand?: () => void;
+  onExport?: (s: string, title: string, index: number) => void;
+  title?: string;
+  isSelect?: boolean;
+  isRadioButton?: boolean;
+  handleFrequencyChange?: (value: string) => void; 
+  selectoptions?:string[];
+  visitEventOptions?: { value: string; label: string }[];
+  handleTypeChange?: (value: string) => void;
+  selectedType?: string;
+  heading?:string;
+  isHeader?:boolean;
+  isCardTitle?:boolean;
 };
 
 const RadialBars: React.FC<RadialChartProps> = ({
-    heading = "heading",
+    heading ="heading",
     //sub_heading,
-    handleTypeChange,
-    visitEventOptions,
-    selectedType,
-    handleExport,
-    onExport,
-    selectoptions = [],
-    onExpand,
-    handleFrequencyChange,
-    title,
-    isSelect = false,
-    isRadioButton = false,
-    isHeader = true,
-    isCardTitle = false,
-    chartConfig = {},
+      handleTypeChange,
+      visitEventOptions,
+      selectedType,
+      handleExport,
+      onExport,
+      selectoptions =[],
+      onExpand,
+      handleFrequencyChange,
+      title ,
+      isSelect= false,
+      isRadioButton =false,
+      isHeader=true,
+      isCardTitle=false,
+    chartConfig,
     chartData,
     Device,
+    Vname,
+    Vvalue,
+    Oname,
+    value1,
+    value2,
+    Ovalue,
     backgroundcolors,
     textcolors,
     isLoading,
     isPercentage,
     selectedFrequency,
     placeholder,
-    centerValue,
-    centerLabel,
 }) => {
-    const [data, setData] = useState<{ label?: string;[key: string]: string | number | undefined }[]>([]);
-    const isFullscreen = useFullscreen();
-
-    // Calculate responsive chart dimensions based on fullscreen state
-    const getChartDimensions = () => {
-        if (isFullscreen) {
-            return {
-                maxWidth: "400px",
-                innerRadius: 120,
-                outerRadius: 180
-            };
-        }
-        return {
-            maxWidth: "280px",
-            innerRadius: 110,
-            outerRadius: 160
-        };
-    };
-
-    const chartDimensions = getChartDimensions();
+    const [data, setData] = useState<{ label?: string; [key: string]: number | undefined }[]>([]);
 
     useEffect(() => {
         if (chartData) {
@@ -107,68 +98,41 @@ const RadialBars: React.FC<RadialChartProps> = ({
         }
     }, [chartData]);
 
-    // Get dynamic data keys from chartConfig or data
-    const dataKeys = React.useMemo(() => {
-        // Extract keys from chartConfig
-        if (chartConfig && Object.keys(chartConfig).length > 0) {
-            return Object.keys(chartConfig).filter(key => key !== 'label');
-        }
-
-        // Fallback: extract keys from first data item
-        if (data && data.length > 0) {
-            return Object.keys(data[0]).filter(key => key !== 'label');
-        }
-
-        return [];
-    }, [chartConfig, data]);
-
-    // Check if there's meaningful data (non-zero values)
-    const hasMeaningfulData = React.useMemo(() => {
-        if (!data || data.length === 0 || dataKeys.length === 0) return false;
-
-        return data.some(item => {
-            return dataKeys.some(key => {
-                const value = parseFloat(String(item[key] || "0").replace('%', ''));
-                return value > 0;
-            });
-        });
-    }, [data, dataKeys]);
-
     return (
-        <Card className={`flex flex-col rounded-lg border-none h-[318px] ${isFullscreen ? 'max-h-[600px]' : 'max-h-full'}`}>
+        <Card className="flex flex-col max-h-[280px]">
+            
+                {isHeader && (
+                    <div className="p-2">
+                <HeaderRow
+      visitEventOptions={visitEventOptions}
+      handleTypeChange={handleTypeChange}
+      selectoptions={selectoptions}
+      selectedType={selectedType}
+      title={title}
+      handleFrequencyChange={handleFrequencyChange}
+      selectedFrequency={selectedFrequency}
+      onExpand={onExpand}
+      handleExport={handleExport}
+      isRadioButton={isRadioButton}
+      isSelect={isSelect}
+      onExport={onExport}
+      textcolors={textcolors}
+      heading={heading}
+      placeholder={placeholder}
+              
 
-            {isHeader && (
-                <div className="p-2">
-                    <HeaderRow
-                        visitEventOptions={visitEventOptions}
-                        handleTypeChange={handleTypeChange}
-                        selectoptions={selectoptions}
-                        selectedType={selectedType}
-                        title={title}
-                        handleFrequencyChange={handleFrequencyChange}
-                        selectedFrequency={selectedFrequency}
-                        onExpand={onExpand}
-                        handleExport={handleExport}
-                        isRadioButton={isRadioButton}
-                        isSelect={isSelect}
-                        onExport={onExport}
-                        textcolors={textcolors}
-                        heading={heading}
-                        placeholder={placeholder}
-
-
-                    />
-                </div>
-            )}
-
+/>
+</div>
+ ) }
+            
             {isCardTitle && (
-                <CardHeader className="items-center p- pb-0">
-                    <CardTitle className={`font-semibold p-2 ${isFullscreen ? 'text-xl' : 'text-body'}`} style={{ color: textcolors }}>
-                        {Device}
-                    </CardTitle>
-                </CardHeader>
-            )}
-            <CardContent className={`relative flex-1 ${isFullscreen ? 'min-h-[400px]' : 'min-h-[200px] sm:min-h-[250px]'}`}>
+               <CardHeader className="items-center p- pb-0">
+                <CardTitle className="text-body font-semibold p-2" style={{ color: textcolors }}>
+                    {Device}
+                </CardTitle>
+            </CardHeader>
+        )}
+            <CardContent className="relative flex-1 min-h-[150px]">
                 {isLoading ? (
                     <div className="absolute inset-0 flex items-center justify-center">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -176,110 +140,65 @@ const RadialBars: React.FC<RadialChartProps> = ({
                 ) : (
                     <ChartContainer
                         config={chartConfig}
-                        className="w-full h-full flex items-center justify-center rounded-lg"
+                        className="mx-auto aspect-square w-full max-w-[200px]"
                     >
-                        <>
-                            <div
-                                className={`w-full ${
-                                    isFullscreen ? 'h-[320px] sm:h-[400px]' : 'h-[220px] sm:h-[260px]'
-                                }`}
+                        {data.length > 0 ? (
+                            <RadialBarChart
+                                data={chartData}
+                                endAngle={180}
+                                innerRadius={80}
+                                outerRadius={120}
                             >
-                                {hasMeaningfulData ? (
-                                    <ResponsiveContainer width="100%" height="100%" className="rounded-lg">
-                                        <RadialBarChart
-                                            data={data}
-                                            endAngle={180}
-                                            innerRadius={chartDimensions.innerRadius}
-                                            outerRadius={chartDimensions.outerRadius}
-                                        >
-                                            <ChartTooltip
-                                                cursor={false}
-                                                content={<ChartTooltipContent hideLabel isPercentage={isPercentage} />}
-                                            />
-                                            <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
-                                                <Label
-                                                    content={({ viewBox }) => {
-                                                        // Return null for now - this can be customized later
-                                                        return null;
-                                                    }}
-                                                />
-                                            </PolarRadiusAxis>
-                                            {dataKeys.map((key, index) => (
-                                                <RadialBar
-                                                    key={key}
-                                                    dataKey={key}
-                                                    stackId="a"
-                                                    cornerRadius={isFullscreen ? 8 : 5}
-                                                    fill={chartConfig[key]?.color || `hsl(${(index * 360) / dataKeys.length}, 70%, 50%)`}
-                                                    className="stroke-transparent stroke-2"
-                                                    stroke="white"         
-                                                    strokeWidth={3} 
-                                                />
-                                            ))}
-                                        </RadialBarChart>
-                                    </ResponsiveContainer>
-                                ) : (
-                                    <div className="flex items-center justify-center w-full h-full">
-                                        <span
-                                            className={`${
-                                                isFullscreen ? 'text-lg' : 'text-lg'
-                                            } font-semibold text-gray-700 dark:text-white`}
-                                        >
-                                            No Scores Found!
-                                        </span>
-                                    </div>
-                                )}
+                                <ChartTooltip
+                                    cursor={false}
+                                    content={<ChartTooltipContent hideLabel isPercentage={isPercentage}/>}
+                                />
+                                <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
+                                    <Label content={({ viewBox }) => {/* ... existing label content ... */}}/>
+                                </PolarRadiusAxis>
+                                <RadialBar
+                                    dataKey={value1 || "Visit %"}
+                                    stackId="a"
+                                    cornerRadius={5}
+                                    fill={chartConfig[value1 || "Visit %"]?.color}
+                                    className="stroke-transparent stroke-2"
+                                />
+                                <RadialBar
+                                    dataKey={value2 || "Event %"}
+                                    fill={chartConfig[value2 || "Event %"]?.color}
+                                    stackId="a"
+                                    cornerRadius={5}
+                                    className="stroke-transparent stroke-2"
+                                />
+                            </RadialBarChart>
+                        ) : (
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <span className="text-small-font">No Data Found!</span>
                             </div>
-
-                            {hasMeaningfulData && (
-                                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                                    <div className="text-3xl font-bold text-gray-800 dark:text-white">
-                                        {typeof centerValue !== "undefined" ? centerValue : ""}
-                                    </div>
-                                    {centerLabel && (
-                                        <div className="text-xs text-gray-500 mt-1">{centerLabel}</div>
-                                    )}
-                                </div>
-                            )}
-                        </>
+                        )}
                     </ChartContainer>
                 )}
             </CardContent>
-            {hasMeaningfulData && dataKeys.length > 0 && (
-            <CardFooter
-             className={`${isFullscreen ? 'pb-8' : 'pb-5'}`}>
-                <div className={`${backgroundcolors} w-full `} style={{ color: textcolors }}>
-                    <div 
-                        className={`flex items-center grid justify-center gap-3 font-semibold ${
-                            isFullscreen ? 'text-subBody gap-8' : 'text-subBody'
-                        } ${
-                            dataKeys.length <= 2 ? 'grid-cols-2' : 
-                            dataKeys.length <= 4 ? 'grid-cols-2' : 
-                            'grid-cols-3'
-                        }`}
-                    >
-                        {dataKeys.map((key) => {
-                            const config = chartConfig[key];
-                            const displayName = config?.label || key;
-                            const displayValue = data && data.length > 0 ? data[0][key] : 0;
-                            const color = config?.color || "#000";
-
-                            return (
-                                <div key={key} className="flex items-center gap-2">
-                                    <div
-                                        className={`rounded-full ${isFullscreen ? 'w-4 h-4' : 'w-3 h-3'}`}
-                                        style={{ backgroundColor: color }}
-                                    />
-                                    <span>
-                                        {displayName}: {isLoading ? "0" : (displayValue ?? 0)}
-                                    </span>
-                                </div>
-                            );
-                        })}
+            <CardFooter className="pb-5">
+                <div className={`${backgroundcolors} w-full`} style={{ color: textcolors }}>
+                    <div className="flex items-center justify-center gap-4 font-semibold text-body">
+                        <div className="flex items-center gap-2">
+                            <div 
+                                className="w-3 h-3 rounded-full" 
+                                style={{ backgroundColor: chartConfig[value1 || "Visit %"]?.color || "#000" }}
+                            />
+                            <span>{Vname}: {isLoading ? "0" : (Vvalue ?? 0)}%</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <div 
+                                className="w-3 h-3 rounded-full" 
+                                style={{ backgroundColor: chartConfig[value2 || "Event %"]?.color || "#000" }}
+                            />
+                            <span>{Oname}: {isLoading ? "0" : (Ovalue ?? 0)}%</span>
+                        </div>
                     </div>
                 </div>
             </CardFooter>
-            )}
         </Card>
     );
 };

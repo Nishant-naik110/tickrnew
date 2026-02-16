@@ -20,7 +20,7 @@ import { useRouter } from "next/navigation";
 const ForgotPasswordPage = () => {
   return (
     <Home
-      InfoText="mFValid8, provides comprehensive, end-to-end protection against the dynamic threats of ad fraud by monitoring the entire funnel from impressions and clicks to landing page visits and lead or sale conversions. Our solution accurately identifies genuine users, helps in significantly reducing invalid traffic and blocking junk leads from entering your CRM. By ensuring your ads reach only genuine customers, we help in enhancing your marketing efficiency, improve ROAS, and lower CAC, resulting in more effective campaign performance and higher-quality conversions."
+      InfoText="Simplifying Compliance for Digital Brands Our creative and content compliance solution, Tickr provides automated compliance regulation across creative and content to reduce errors and maximize efficiency with brand-compliant creative assets."
       logoSize="w-52"
       logoUrl="https://infringementportalcontent.mfilterit.com/images/media/logos/mfilterit-white-logo.png"
     >
@@ -63,7 +63,7 @@ const ForgotPasswordForm: React.FC = () => {
   const handleForgotPasswordSubmit = (body: ForgotPasswordBodyType) => {
     console.log("00000000", body);
     ForgotPassword.mutate({ body });
-    localStorage.setItem("username", body.username);
+    sessionStorage.setItem("username", body.username);
   };
   //
   const onConfirmForgotPasswordError = (e: ConfirmForgotPasswordError) => {
@@ -129,7 +129,7 @@ const ForgotPasswordForm: React.FC = () => {
       return (
         <Formik
           initialValues={{
-            username: localStorage.getItem("username") ?? "",
+            username: sessionStorage.getItem("username") ?? "",
             confirmation_code: "",
             new_password: "",
           }}

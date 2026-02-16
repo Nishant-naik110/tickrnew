@@ -140,8 +140,6 @@ import {
     xAxisTitle,
     yAxisTitle,
     hoverEnabled,
-    isLoading,
-    chartConfig,
   }) => {
       const CustomTick = ({ x, y, payload, chartConfig }) => {
         const label = chartConfig[payload.value]?.label || payload.value;
@@ -154,7 +152,7 @@ import {
               y={0}
               dy={4} // Adjusts vertical alignment
               textAnchor="end"
-              fontSize={10}
+              fontSize={8}
               className="truncate w-24"
               style={{
                 whiteSpace: "nowrap",
@@ -219,7 +217,7 @@ import {
             />
             {hoverEnabled && <Tooltip />}
             <Legend content={<CustomSquareLegend />} />
-            {Object?.entries(config).map(([key, value]) => (
+            {Object.entries(config).map(([key, value]) => (
               <Line
                 key={key}
                 type="monotone"
@@ -233,7 +231,7 @@ import {
           </LineChart>
     ):(
       <div className="flex items-center justify-center h-full">
-      <span className="text-smallFont">No Data Found.!</span>
+      <span className="text-small-font">No Data Found.!</span>
     </div>)}
     
         </ResponsiveContainer>

@@ -16,7 +16,6 @@ interface FilterModalProps {
   filterloading: boolean;
   savedFilters?: Array<{ field: string; value: string[] }>;
   mode?: any;
-  apiError?: boolean;
 }
 
 const FilterModal = ({
@@ -28,7 +27,6 @@ const FilterModal = ({
   filterloading,
   savedFilters = [],
   mode,
-  apiError = false,
 }: FilterModalProps) => {
   // Find any existing saved filters for this specific dimension
   const existingSavedFilters = React.useMemo(() => {
@@ -77,7 +75,9 @@ const FilterModal = ({
     : [];
 
   const filteredItems = items.filter((item) => {
-    const matchesSearch = String(item.name).includes(String(searchQuery));
+    const matchesSearch = item.name
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase());
     if (showSelected) {
       return matchesSearch && selectedItems.includes(item.id);
     }
@@ -114,18 +114,11 @@ const FilterModal = ({
     });
   };
 
-  const truncateText = (text: string, maxLength: number) => {
-    if (text.length > maxLength) {
-      return text.slice(0, maxLength) + "...";
-    }
-    return text;
-  };
-
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 p-4 z-10"
+      className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 p-4 z-100"
       onClick={onClose}
     >
       <div
@@ -181,10 +174,6 @@ const FilterModal = ({
             <div className="flex justify-center items-center h-full">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
-          ) : apiError ? (
-            <div className="text-center text-muted-foreground py-10">
-              No data found.
-            </div>
           ) : filteredItems.length === 0 ? (
             <div className="text-center text-muted-foreground py-10">
               No data found.
@@ -208,10 +197,9 @@ const FilterModal = ({
                       />
                       <Label
                         htmlFor={`item-${item.id}`}
-                        className="flex-1 cursor-pointer truncate max-w-[80px]"
-                        title={item.name}
+                        className="flex-1 cursor-pointer"
                       >
-                        {truncateText(item.name, 9)}
+                        {item.name}
                       </Label>
                     </div>
                   );

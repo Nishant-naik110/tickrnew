@@ -1,362 +1,136 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { useFullscreen } from "@/hooks";
-import { Card, CardContent, CardTitle } from "@/components/ui/card";
-import { ProgressBarChartSkeleton } from "@/components/v2/chartskeleton";
-// import { ChartMenuDropdown } from "./ChartMenuDropdown";
-import { noDataFound, formatInternationalNumber } from "@/lib/utils";
-import { RadioButtons } from "@/components/mf/RadioButton";
-import { MFSingleSelect } from "@/components/mf/MFSingleSelect";
-import { MultiSelect } from "@/components/ui/multi-select";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
-import { Progress } from "@/components/v2/progress";
-import ChartHeader from "@/components/v2/chartheader";
+import { useState, useEffect } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import HeaderRow from "@/components/mf/HeaderRow";
 
-interface ProgressBarChartItem {
+interface ProgressBarChart1Item {
   label: string;
-  visit?: number;
-  percentage: string;
-  fill?: string;
-  count?: number;
-  icon?: string;
-  color?: string;
+  visit: number;
+  percentage: string; // e.g. "82.48%"
+  fill: string; // color or gradient
 }
 
-interface ProgressBarChartProps {
-  chartData?: ProgressBarChartItem[];
+interface ProgressBarChart1Props {
+  chartData: ProgressBarChart1Item[];
   title?: string;
-  titleIcon?: React.ReactNode;
-  handleExportCsv?: () => void;
-  handleExportPng?: (title: string, key: string) => void;
-  handleExpand?: () => void;
-  exportKey?: string;
+  onExpand?: () => void;
+  onExport?: (format: string, title: string, key: string) => void;
   isLoading?: boolean;
-  height?: number | string;
-  cardHeight?: number | string;
-  className?: string;
-  contentHeight?: number | string;
-  showHeader?: boolean;
-  showExport?: boolean;
-  onItemClick?: (item: ProgressBarChartItem) => void;
-  filterType?: "radio" | "single-select" | "multi-select";
-  filterOptions?: { value: string; label: string }[];
-  selectedFilterValue?: string | string[];
-  handleFilterChange?: (value: string | string[]) => void;
-  filterPlaceholder?: string;
-  filterClassName?: string;
-  frequencyShow?: boolean;
-  frequencyOptions?: string[];
-  selectedFrequency?: string;
-  handleFrequencyChange?: (value: string) => void;
-  frequencyPlaceholder?: string;
-  gap?: number | string;
-  maxVisibleCount?: number;
-  showTooltip?: boolean;
-  tooltipPosition?: "top" | "right" | "bottom" | "left";
-  // Icon size props
-  iconWidth?: number | string;
-  iconHeight?: number | string;
-  // Click handler - sends clicked data to parent
-  onDataClick?: (data: ProgressBarChartItem, index: number, dataKey: string) => void;
-  progressBarHeight?: number | string;
-    refreshPage?: boolean;
-  onRefresh?: () => void;
 }
 
-export default function ProgressBarChart({
+export default function ProgressBarCahrt1({
   chartData,
   title,
-  titleIcon,
-  handleExportCsv,
-  handleExportPng,
-  onItemClick,
-  handleExpand,
-  exportKey = "",
+  onExpand,
+  onExport,
   isLoading,
-  height = 260,
-  cardHeight,
-  className = "",
-  contentHeight = "320px",
-  showHeader = true,
-  showExport = true,
-  // Filter props
-  filterType,
-  filterOptions = [],
-  selectedFilterValue,
-  handleFilterChange,
-  filterPlaceholder = "Select...",
-  filterClassName = "w-[120px] h-[30px]",
-  frequencyShow,
-  frequencyOptions = [],
-  selectedFrequency,
-  handleFrequencyChange,
-  frequencyPlaceholder = "",
-  gap = 4,
-  maxVisibleCount = 4,
-  showTooltip = true,
-  tooltipPosition = "top",
-  iconWidth = 6,
-  iconHeight = 6,
-    refreshPage = false,
-   onRefresh,
-  onDataClick,
-  progressBarHeight = 2.5,
-}: ProgressBarChartProps) {
-  const progressData = Array.isArray(chartData) ? chartData : [];
-  const isFullscreen = useFullscreen();
-  const chartHeight = useMemo(() => {
-    if (isFullscreen && typeof window !== "undefined") {
-      // In fullscreen, use a larger height based on viewport
-      return Math.min(window.innerHeight * 0.7, 800);
-    }
-    return typeof height === "string" ? Number.parseFloat(height) : height;
-  }, [height, isFullscreen]);
+}: ProgressBarChart1Props) {
+  const [animatedValues, setAnimatedValues] = useState<{ [key: string]: number }>({});
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
 
-  // No animation: we just parse the percentage once when data changes
-  const getPercentage = (percentage?: string) => {
-    if (!percentage || typeof percentage !== "string") return 0;
-    const value = Number.parseFloat(percentage.replace("%", ""));
-    return isNaN(value) ? 0 : value;
-  };
-
-  // Check if all data has zero values
-  const hasNoValidData = useMemo(() => {
-    if (!progressData || progressData.length === 0) return true;
-    
-    return progressData.every((item) => {
-      const count = item?.count ?? item?.visit ?? 0;
-      let percentage = 0;
-      if (item?.percentage && typeof item.percentage === "string") {
-        const value = Number.parseFloat(item.percentage.replace("%", ""));
-        percentage = isNaN(value) ? 0 : value;
-      }
-      return count === 0 && percentage === 0;
+  useEffect(() => {
+    // Initialize with 0 values
+    const initialValues: { [key: string]: number } = {};
+    chartData.forEach((item) => {
+      initialValues[item.label] = 0;
     });
-  }, [progressData]);
+    setAnimatedValues(initialValues);
+
+    // Animate to actual values with staggered timing
+    chartData.forEach((item, index) => {
+      setTimeout(() => {
+        setAnimatedValues((prev) => ({
+          ...prev,
+          [item.label]: parseFloat(item.percentage.replace("%", "")),
+        }));
+      }, 300 + index * 150);
+    });
+  }, [chartData]);
 
   return (
-    <Card
-      className={`w-full shadow-md rounded-lg dark:bg-card ${isFullscreen ? 'h-screen' : ''} ${className}`}
-      style={{
-        height: isFullscreen 
-          ? '100vh'
-          : typeof cardHeight === "number"
-            ? `${cardHeight}px`
-            : cardHeight ||
-              (contentHeight
-                ? typeof contentHeight === "string"
-                  ? contentHeight
-                  : `${contentHeight}px`
-                : undefined),
-      }}
-    >
-      {showHeader && (
-      <ChartHeader
-      title={title}
-      titleIcon={titleIcon}
-      refreshPage={refreshPage} 
-      onRefresh={onRefresh}
-      showExport={showExport}
-      handleExportCsv={handleExportCsv}
-      handleExportPng={handleExportPng}
-      handleExpand={handleExpand}
-      exportKey={exportKey}
-      frequencyShow={frequencyShow}
-      frequencyOptions={frequencyOptions}
-      selectedFrequency={selectedFrequency}
-      handleFrequencyChange={handleFrequencyChange}
-      frequencyPlaceholder={frequencyPlaceholder}
-      filterType={filterType}
-      filterOptions={filterOptions}
-      selectedFilterValue={selectedFilterValue}
-      handleFilterChange={handleFilterChange}
-      filterPlaceholder={filterPlaceholder}
-      filterClassName={filterClassName}
-    />
-      )}
+    <Card className="border-none h-full">
+      <HeaderRow title={title} onExpand={onExpand} onExport={onExport} />
+      <CardContent className="h-[calc(100%-48px)] overflow-y-auto scrollbar">
+        <div className="flex flex-col gap-4">
+          {chartData.map((item) => {
+            const currentValue = animatedValues[item.label] || 0;
+            const isHovered = hoveredLabel === item.label;
+            const gradient = item.fill || "linear-gradient(135deg, #a855f7 0%, #c026d3 100%)";
+            const color = item.fill || "#a855f7";
+            const glowColor = item.fill || "#a855f7";
 
-      <CardContent
-        className={`w-full px-2 pb-2 ${
-          progressData.length > maxVisibleCount
-            ? "overflow-y-auto"
-            : "overflow-y-visible"
-        } scrollbar ${isFullscreen ? 'h-[calc(100vh-80px)]' : ''}`}
-        style={{
-          maxHeight: isFullscreen ? 'calc(100vh - 80px)' : `${chartHeight}px`,
-          height: isFullscreen
-            ? 'calc(100vh - 80px)' // Subtract header height
-            : typeof contentHeight === "number"
-              ? `${contentHeight}px`
-              : contentHeight,
-        }}
-      >
-        {isLoading ? (
-          <ProgressBarChartSkeleton
-            rows={4}
-          />
-        ) : progressData?.length === 0 || hasNoValidData ? (
-          <>{noDataFound()}</>
-        ) : (
-          <ChartContainer
-            config={{
-              value: {
-                label: "Percentage",
-                color: "#3b82f6",
-              },
-            }}
-            
-            style={{
-              height: typeof height === "string" ? height : `${height}px`,
-              width: "100%",
-            }}
-          >
-            <TooltipProvider>
-              <div className={`flex flex-col scrollbar gap-${gap}`}>
-                {progressData?.map((item, index) => {
-                  
-                  const safePct = item.percentage ?? 0;
-                  const glowColor = item?.fill || "#4f46e5";
-                  const itemColor = item?.fill || item?.color || "#3b82f6";
+            return (
+              <div
+                key={item.label}
+                onMouseEnter={() => setHoveredLabel(item.label)}
+                onMouseLeave={() => setHoveredLabel(null)}
+              >
+                {/* Name section */}
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center space-x-3">
+                    <h3 className="text-sm font-bold text-gray-800 group-hover:text-gray-900 transition-colors dark:text-white">
+                      {item.label}
+                    </h3>
+                  </div>
+                  <div className="flex items-center space-x-2 ">
+                    <span className="text-sm font-medium text-gray-600 dark:text-white">{item.visit}</span>
+                    <span className="text-sm font-medium text-gray-400 dark:text-white">•</span>
+                    <span className="text-sm font-medium text-gray-600 dark:text-white">{currentValue.toFixed(2)}%</span>
+                  </div>
+                </div>
 
-                  const displayCount =
-                    item?.count ??
-                    (typeof item?.visit === "number" ? item.visit : undefined);
-
-                  const progressBarItem = (
+                {/* 3D Progress bar container */}
+                <div className="relative perspective-1000">
+                  <div
+                    className={`h-3 bg-gray-100 rounded-full transition-all duration-500 transform ${
+                      isHovered ? "rotateX-5 scale-y-110" : ""
+                    }`}
+                    style={{
+                      boxShadow: isHovered
+                        ? "inset 0 2px 4px rgba(0,0,0,0.15), 0 4px 15px rgba(0,0,0,0.1)"
+                        : "inset 0 2px 4px rgba(0,0,0,0.1), 0 2px 8px rgba(0,0,0,0.05)",
+                    }}
+                  >
+                    {/* 3D Filled portion with unified gradient */}
                     <div
-                      onMouseEnter={() => setHoveredLabel(item?.label ?? null)}
-                      onMouseLeave={() => setHoveredLabel(null)}
-                      onClick={() => {
-                    onItemClick?.(item);
-                 }}
-                      className={`cursor-pointer flex items-start gap-2 p-2 rounded-md  bg-gradient-to-br from-indigo-50/50 to-purple-50/50 dark:from-indigo-950/20 dark:to-purple-950/20 border border-gray-200/50 dark:border-gray-700/50 transition-all duration-300 hover:shadow-md hover:scale-[1.01]`}
+                      className={`h-full rounded-full transition-all duration-1000 ease-out relative overflow-hidden ${
+                        isHovered ? "shadow-2xl" : "shadow-lg"
+                      }`}
+                      style={{
+                        width: `${currentValue}%`,
+                        background: gradient,
+                        boxShadow: isHovered
+                          ? `0 0 25px ${glowColor}60, 0 6px 20px ${glowColor}40, inset 0 1px 0 rgba(255,255,255,0.4), inset 0 -1px 0 rgba(0,0,0,0.2)`
+                          : `0 0 15px ${glowColor}40, 0 4px 12px ${glowColor}30, inset 0 1px 0 rgba(255,255,255,0.3), inset 0 -1px 0 rgba(0,0,0,0.1)`,
+                      }}
                     >
-                      {/* First div: Icon / dot only */}
-                      <div className="flex items-center justify-center flex-shrink-0 self-stretch">
-                        {item?.icon ? (
-                          <img
-                            src={item.icon}
-                            alt={item?.label || ""}
-                            className={`w-${iconWidth} h-${iconHeight} object-contain`}
-                          />
-                        ) : (
-                          <></>
-                        )}
-                      </div>
+                      {/* Animated shimmer effect */}
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 animate-shimmer" />
 
-                      {/* Second div: Label + progress bar */}
-                      <div className="flex-1 min-w-0 flex flex-col justify-center">
-                        {/* Label and value row */}
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-subBody font-medium text-gray-900 dark:text-white truncate">
-                            {item?.label}
-                          </h3>
-                          <span className="text-subBody font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                            {displayCount !== undefined && displayCount !== null
-                              ? `${formatInternationalNumber(displayCount)} - ${safePct.toFixed(2)}%`
-                              : `${safePct.toFixed(2)}%`}
-                          </span>
-                        </div>
-                        <Progress 
-                          value={Math.max(0, Math.min(100, safePct))} 
-                          className={`h-${progressBarHeight} bg-gray-200 dark:bg-gray-700`}
-                          indicatorStyle={{
-                            background: itemColor,
-                            boxShadow: `0 0 10px ${glowColor}44`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
+                      {/* Top highlight for 3D effect */}
+                      <div
+                        className="absolute top-0 left-0 right-0 h-1 rounded-t-full"
+                        style={{
+                          background: "linear-gradient(90deg, rgba(255,255,255,0.6), rgba(255,255,255,0.2))",
+                        }}
+                      />
 
-                  // Create payload for ChartTooltipContent - matching StackedBarwithLine simplicity
-                  const tooltipPayload = [
-                    {
-                      dataKey: "value",
-                      name: "Percentage",
-                      value: safePct,
-                      color: itemColor,
-                      payload: { fill: itemColor },
-                    },
-                  ];
-
-                  // Simple label formatter matching StackedBarwithLine
-                  const labelFormatter = (label: string) => (
-                    <div className="text-subBody dark:text-white mb-1">
-                      {label}
+                      {/* Bottom shadow for depth */}
+                      <div
+                        className="absolute bottom-0 left-0 right-0 h-1 rounded-b-full"
+                        style={{
+                          background: "linear-gradient(90deg, rgba(0,0,0,0.2), rgba(0,0,0,0.1))",
+                        }}
+                      />
                     </div>
-                  );
-                  return (
-                    <div key={item?.label}>
-                      {showTooltip ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            {progressBarItem}
-                          </TooltipTrigger>
-                          <TooltipContent
-                            side={tooltipPosition}
-                            align="start"
-                            sideOffset={8}
-                            className="p-0 border-0 bg-transparent shadow-none"
-                          >
-                            <ChartTooltipContent
-                              active={true}
-                              payload={tooltipPayload}
-                              label={item?.label}
-                              indicator="dot"
-                              isPercentage={true}
-                              labelFormatter={labelFormatter}
-                              formatter={
-                                displayCount !== undefined &&
-                                displayCount !== null
-                                  ? (
-                                      value: any,
-                                      name: any,
-                                      item: any,
-                                      index: number,
-                                      payload: any
-                                    ) => (
-                                      <>
-                                        <div
-                                          className="shrink-0 rounded-[2px] h-2.5 w-2.5 border-[--color-border] bg-[--color-bg]"
-                                          style={
-                                            {
-                                              "--color-bg": itemColor,
-                                              "--color-border": itemColor,
-                                            } as React.CSSProperties
-                                          }
-                                        />
-                                        <span className="font-mono font-medium tabular-nums text-foreground text-subBody leading-none">
-                                          {`${formatInternationalNumber(displayCount)} - ${safePct.toFixed(2)}%`}
-                                        </span>
-                                      </>
-                                    )
-                                  : undefined
-                              }
-                            />
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : (
-                        progressBarItem
-                      )}
-                    </div>
-                  );
-                })}
+                  </div>
+                </div>
               </div>
-            </TooltipProvider>
-          </ChartContainer>
-        )}
+            );
+          })}
+        </div>
       </CardContent>
     </Card>
   );
 }
-
-

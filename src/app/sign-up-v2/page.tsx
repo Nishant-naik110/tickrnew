@@ -52,12 +52,12 @@ const SignUpFormCard: React.FC = () => {
   const handleSignUpSubmit = useCallback((body: SignUpBodyType) => {
     // Trigger sign up API
     signUpFn.mutate({ body });
-    localStorage.setItem("username", body.name);
+    sessionStorage.setItem("username", body.name);
   }, []);
 
   const handleVerifyOTP = (otp_code: string) => {
     const body = {
-      username: localStorage.getItem("username") ?? "",
+      username: sessionStorage.getItem("username") ?? "",
       otp_code,
     };
     console.log(body);
@@ -89,7 +89,7 @@ const SignUpFormCard: React.FC = () => {
   const ResendOTP = useResendOTP(onResendOTPError, onResendOTPSuccess);
   const handleResendOTP = () => {
     const body: ResendOTPBodyType = {
-      username: localStorage.getItem("username") ?? "",
+      username: sessionStorage.getItem("username") ?? "",
     };
     ResendOTP.mutate({ body });
   };

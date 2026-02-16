@@ -48,9 +48,9 @@ const KeyValueCard: FC<KeyValueCardProps> = ({
   return (
     <div className="p-1">
       <div className="flex flex-row w-full pl-1">
-        <div className="font-semibold text-subHeader sm:text-body md:text-smallFont lg:text-smallFont xl:text-smallFont">{title}</div>
+        <div className="font-semibold text-sub-header sm:text-body md:text-small-font lg:text-small-font xl:text-small-font">{title}</div>
       </div>
-      <div className="flex flex-wrap w-full pl-3 text-body md:text-smallFont lg:text-smallFont sm:text-smallFont xl:text-smallFont" style={{ color: colors }}>
+      <div className="flex flex-wrap w-full pl-3 text-body md:text-small-font lg:text-small-font sm:text-small-font xl:text-small-font" style={{ color: colors }}>
         {/* Left Column */}
         <div className="sm:basis-1/2 md:basis-1/2 lg:basis-1/2 font-semibold">
           <div className="flex ">
@@ -62,7 +62,7 @@ const KeyValueCard: FC<KeyValueCardProps> = ({
 
 
           <div className="">
-            {(leftValue?.toLocaleString("en-US") ?? "")}
+            {(leftValue?.toLocaleString() ?? "")}
                  
             <span className="ml-1">{percentage}</span>
           </div>
@@ -76,7 +76,7 @@ const KeyValueCard: FC<KeyValueCardProps> = ({
 
           <div className="">
             
-                  {(rightValue?.toLocaleString("en-US") ?? "")}
+                  {(rightValue?.toLocaleString() ?? "")}
               
             <span className="text-10 ml-1">{percentage1 ?? ""}</span>
           </div>

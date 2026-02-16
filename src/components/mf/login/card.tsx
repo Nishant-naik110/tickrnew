@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import React, { useCallback, useState } from "react";
 import LoginForm from "../forms/login";
 import { OTPForm } from "../forms/OTP";
-import Endpoint from "@/common/endpoint";
 import {
   LoginBodyType,
   MFAVerifyBodyType,
@@ -13,38 +12,14 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "@/hooks/use-toast";
-import { fetchMenuWithPackage,findFirstSubMenuRoute } from "@/lib/menu-utils";
-type FormType = "login" | "otp";
 
+type FormType = "login" | "otp";
 
 const FormCard = () => {
   const router = useRouter();
   const [FormType, setFormType] = useState<FormType>("login");
 
-  const fetchProductsAndRedirect = async (idToken: string, router: any) => {
-    try {
-      // Use the actual products API endpoint
-      const response = await fetch( process.env.NEXT_PUBLIC_AUTH_DOMAIN + "/api/v1/access_control/products?config=true", {
-        headers: {
-          Authorization: `${idToken}`,
-        },
-      });
-      const data = await response.json();
-      const firstProduct = data?.available_products?.[0];
-      const firstProductRoute = firstProduct?.route ;
-      const productName = firstProduct?.name || "Web Performance";
-
-    
-      const menuData = await fetchMenuWithPackage(idToken, productName);
-
-      router.push("/tickr/validate-creative");
-    } catch (error) {
-      // fallback if API fails
-      router.push("/webfraud");
-    }
-  };
-
-  const onSuccess = async (res: any) => {
+  const onSuccess = (res: any) => {
     // MFA login
     if (res?.data?.challenge_name === "SOFTWARE_TOKEN_MFA") {
       setFormType("otp");
@@ -52,37 +27,56 @@ const FormCard = () => {
     // Normal login
     else if (res.data?.auth_response?.AuthenticationResult?.AccessToken) {
       // Store tokens
-      localStorage.setItem(
+      sessionStorage.setItem(
         "AccessToken",
         res?.data?.auth_response?.AuthenticationResult?.AccessToken,
       );
-      localStorage.setItem(
+      sessionStorage.setItem(
         "IDToken",
         res?.data?.auth_response?.AuthenticationResult?.IdToken,
       );
 
-      // Redirect to first product route after successful login
-      const idToken = res?.data?.auth_response?.AuthenticationResult?.IdToken;
-      await fetchProductsAndRedirect(idToken, router);
+      // Check for stored redirect path
+      const redirectPath = sessionStorage.getItem('redirectPath');
+      sessionStorage.removeItem('redirectPath'); // Clear stored path
+
+      // Valid dashboard paths
+      const validDashboardPaths = [
+        "/webfraud/Dashboard/overall-summary",
+        // "/webfraud/Dashboard/analysis-insights",
+        // "/webfraud/Dashboard/traffic-insights",
+        // "/webfraud/Dashboard/actionable-insights",
+        // "/webfraud/Configuration/WhiteListing-IVT-Category",
+        // "/webfraud/Configuration/Real-Time-Protection",
+        // "/webfraud/Configuration/Call-Recommendation",
+        // "/webfraud/Download-Ivt-Report/Campaign-wise",
+        // "/webfraud/Download-Ivt-Report/LandingPage-wise",
+        
+      ];
+
+      // If redirectPath exists and is a valid dashboard path, use it
+      // Otherwise default to overall-summary
+      const targetPath = redirectPath && validDashboardPaths.includes(redirectPath)
+        ? redirectPath
+        : "/webfraud/Dashboard/overall-summary";
+
+      router.push(targetPath);
     }
   };
 
   const loginFn = useLogin(console.debug, onSuccess);
 
-  const onMFAVerifySuccess = async (d: any) => {
+  const onMFAVerifySuccess = (d: any) => {
     const AccessToken =
       d?.data?.auth_response?.AuthenticationResult?.AccessToken;
-    const IdToken =
-      d?.data?.auth_response?.AuthenticationResult?.IdToken;
-    if (AccessToken && IdToken) {
-      localStorage.setItem("AccessToken", AccessToken);
-      localStorage.setItem(
+    if (AccessToken) {
+      router.push("/webfraud/Dashboard/overall-summary");
+      sessionStorage.setItem("AccessToken", AccessToken);
+      sessionStorage.setItem(
         "IDToken",
-        IdToken,
+        d?.data?.auth_response?.AuthenticationResult?.IdToken,
       );
-      localStorage.removeItem("username");
-      // Redirect to first product route after successful MFA verification
-      await fetchProductsAndRedirect(IdToken, router);
+      sessionStorage.removeItem("username");
     }
   };
 
@@ -93,7 +87,7 @@ const FormCard = () => {
   const MFAVerify = useMFAVerify(onMFAVerifyError, onMFAVerifySuccess);
 
   const handleSubmit = useCallback((body: LoginBodyType) => {
-    localStorage.setItem("username", body.username);
+    sessionStorage.setItem("username", body.username);
     if (!loginFn.isLoading) loginFn.mutate({ body });
   }, []);
 
@@ -102,7 +96,7 @@ const FormCard = () => {
       challenge_name: loginFn.data?.data.challenge_name,
       user_code: otp,
       session_token: loginFn.data?.data.session_token,
-      username: localStorage.getItem("username") ?? "",
+      username: sessionStorage.getItem("username") ?? "",
     };
     if (!MFAVerify.isLoading) MFAVerify.mutate({ body });
   };

@@ -2,14 +2,10 @@
 import { TextField } from "@/components/mf/forms/TextField";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import ToastContent from "@/components/mf/ToastContent"
-import { useRouter } from "next/navigation";
-
 import { toast } from "@/hooks/use-toast";
-import { ChangePasswordErrorType, ChangePasswordBodyType,useChangePassword } from "@/queries";
-import { log } from "console";
+import { ChangePasswordErrorType, useChangePassword } from "@/queries";
 import { Formik, FormikHelpers } from "formik";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import * as Yup from "yup";
 
 const schema = Yup.object().shape({
@@ -28,126 +24,101 @@ const schema = Yup.object().shape({
     .oneOf([Yup.ref("new_password"), ""], "Passwords must match")
     .required("Required"),
 });
-interface ToastData {
-  type: "success" | "error";
-  title: string;
-  description: string;
-  variant?: 'default' | 'destructive';
-}
-
-interface FormValues {
-  current_password: string;
-  new_password: string;
-  confirm_password: string;
-  access_token: string;
-}
 
 export const ChangePassword = () => {
-    const router = useRouter();
-  
-  const [initialValues, setinitialValues] = useState<FormValues>({
-    current_password: "",
-    new_password: "",
-    confirm_password: "",
-    access_token: "",
-  });
-
-  const ChangePassword = useChangePassword();
-
-  // Watch for success and redirect
-  React.useEffect(() => {
-    if (ChangePassword.toastData?.type === "success") {
-      // Redirect to security tab after successful password change
-      // This will trigger the layout to hide the sidebar since activeButton will be "Security"
-      router.push("/user-details/security");
+  const [initialValues, setinitialValues] = useState({});
+  useEffect(() => {
+    setinitialValues({
+      current_password: "",
+      new_password: "",
+      confirm_password: "",
+      access_token:
+        typeof window === "object"
+          ? (sessionStorage.getItem("AccessToken") ?? "")
+          : "",
+    });
+  }, []);
+  const onChangePasswordSuccess = (d: unknown) => {
+    if (
+      typeof d === "object" &&
+      d !== null &&
+      "data" in d &&
+      typeof d.data === "object" &&
+      d.data !== null &&
+      "message" in d.data &&
+      typeof d.data.message === "string"
+    ) {
+      toast({ title: (d as { data: { message: string } }).data.message });
+    } else {
+      console.error("Invalid response structure");
     }
-  }, [ChangePassword.toastData, router]);
+  };
+
+  const onChangePasswordError = (e: ChangePasswordErrorType) =>
+    toast({ title: e.message, variant: "destructive" });
+
+  const ChangePassword = useChangePassword(
+    onChangePasswordError,
+    onChangePasswordSuccess,
+  );
 
   const handleSubmit = (
-    d: FormValues,
-    { resetForm }: FormikHelpers<FormValues>,
+    d: typeof initialValues,
+    { resetForm }: FormikHelpers<typeof initialValues>,
   ) => {
-    console.log("Form submitted with data:", d); // Debug log
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { confirm_password: k, ...body } = d;
-    // Add access token to body
-    body.access_token = typeof window === "object" ? (localStorage.getItem("AccessToken") ?? "") : "";
-    console.log("Calling API with body:", body); // Debug log
-    ChangePassword.mutate(body);
+    ChangePassword.mutate({ body });
     resetForm();
   };
 
   return (
-    <div className="flex items-center justify-center p-3 dark:bg-card">
-      <Card className="w-full max-w-md border-0 bg-white dark:bg-background">
-        {ChangePassword.toastData && (
-        <ToastContent
-          type={ChangePassword.toastData.type}
-          title={ChangePassword.toastData.title}
-          description={ChangePassword.toastData.description}
-          variant={ChangePassword.toastData.variant}
-        />
-      )}
-
-      <CardHeader className="">
-        {/* <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">
-          Reset Password
-        </CardTitle> */}
+    <Card>
+      <CardHeader>
+        <CardTitle>Reset Password</CardTitle>
       </CardHeader>
-      <CardContent className="pt-0">
+      <CardContent>
         <Formik
           initialValues={initialValues}
           validationSchema={schema}
           onSubmit={handleSubmit}
-          enableReinitialize={false}
         >
-          {({ setFieldValue, handleSubmit, errors, values }) => (
-            <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+          {({ setFieldValue, handleSubmit, errors }) => (
+            <form className="flex flex-col gap-2" onSubmit={handleSubmit}>
               <div>
                 <TextField
                   label="Current Password"
-                  placeholder="Enter your current password"
+                  placeholder="Current Password"
                   name="current_password"
-                  type="password"
                   error={errors.current_password}
-                  value={values.current_password}
                   onChange={(e) => setFieldValue("current_password", e)}
                 />
               </div>
               <div>
                 <TextField
                   label="New Password"
-                  placeholder="Enter your new password"
+                  placeholder="New Password"
                   name="new_password"
                   type="password"
                   error={errors.new_password}
-                  value={values.new_password}
                   onChange={(e) => setFieldValue("new_password", e)}
                 />
               </div>
               <div>
                 <TextField
                   label="Confirm Password"
-                  placeholder="Confirm your new password"
+                  placeholder="Confirm Password"
                   name="confirm_password"
                   type="password"
                   error={errors.confirm_password}
-                  value={values.confirm_password}
                   onChange={(e) => setFieldValue("confirm_password", e)}
                 />
               </div>
-              <Button 
-                type="submit"
-                className="w-full sm:w-auto sm:ml-auto rounded-lg mt-2 dark:text-white"
-                disabled={ChangePassword.isLoading}
-              >
-                {ChangePassword.isLoading ? "Resetting..." : "Reset Password"}
-              </Button>
+              <Button className="ml-auto w-fit">Change Password</Button>
             </form>
           )}
         </Formik>
       </CardContent>
     </Card>
-    </div>
   );
 };

@@ -48,8 +48,8 @@ const DeleteDialog: React.FC<DeleteDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="">{title}</DialogTitle>
-          <DialogDescription className="text-body"> {description}</DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
         <DialogFooter>
@@ -58,7 +58,7 @@ const DeleteDialog: React.FC<DeleteDialogProps> = ({
             onClick={() => onOpenChange(false)}
             className={cn(
                               buttonClass,
-                              "min-w-[100px] bg-primary rounded-full text-smallFont text-white hover:bg-primary/300"
+                              "min-w-[100px] bg-primary rounded-full text-white hover:bg-primary/300"
                             )}
             disabled={isSubmitting}
           >
@@ -69,7 +69,7 @@ const DeleteDialog: React.FC<DeleteDialogProps> = ({
             onClick={onConfirm}
             className={cn(
                               buttonClass,
-                              "min-w-[100px] rounded-full bg-primary text-smallFont text-white hover:bg-primary/300"
+                              "min-w-[100px] rounded-full bg-primary text-white hover:bg-primary/300"
                             )}
             disabled={isSubmitting}
           >

@@ -108,7 +108,7 @@ const PieCharts: React.FC<PieChartProps> = ({
                     </PieChart>
                   ) : (
                     <div className="flex items-center justify-center h-full">
-                      <span className="text-smallFont">No Data Found.!</span>
+                      <span className="text-small-font">No Data Found.!</span>
                     </div>
                   )}
                 </ChartContainer>

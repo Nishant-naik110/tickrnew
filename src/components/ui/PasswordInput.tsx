@@ -46,7 +46,7 @@ const PasswordInput: React.FC<{
 <div>
       {/* Password rules list */}
       {value && !passwordRules.every(rule => rule.regex.test(value)) && (
-  <ul className="mt-2 text-smallFont space-y-1">
+  <ul className="mt-2 text-small-font space-y-1">
     {passwordRules.map((rule) => {
       const isValid = rule.regex.test(value);
       return (

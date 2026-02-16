@@ -101,18 +101,18 @@ export function DatePickerWithRange({
               !date && "text-muted-foreground"
             )}
           >
-            <CalendarIcon  /> 
+            <CalendarIcon />
             {date?.from ? (
               date.to ? (
                 <>
-                  {format(date.from, " LLL dd, y")} -{" "}
-                  {format(date.to, " LLL dd, y")}
+                  {format(date.from, "LLL dd, y")} -{" "}
+                  {format(date.to, "LLL dd, y")}
                 </>
               ) : (
-                format(date.from, " LLL dd, y")
+                format(date.from, "LLL dd, y")
               )
             ) : (
-              <span> Pick a date</span>
+              <span>Pick a date</span>
             )}
           </Button>
         </PopoverTrigger>
